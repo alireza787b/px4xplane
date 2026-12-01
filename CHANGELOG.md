@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0-rc.6] - 2026-12-01
+
+### Fixed
+
+- Mount the QuadTailsitter Nose / FPV camera to the airframe so its orientation
+  stays correct through hover, transition and fixed-wing flight.
+
+### Changed
+
+- Sync the experimental QuadTailsitter reference with the roll candidate and
+  document the separate QGroundControl takeoff-height input.
+
 ## [4.3.0-rc.5] - 2026-12-01
 
 ### Fixed

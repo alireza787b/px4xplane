@@ -645,6 +645,12 @@ int customCameraCallback(XPLMCameraPosition_t* outCameraPosition, int inIsLosing
 		return 0;
 	}
 
+	if (view.bodyMounted) {
+		return renderCameraPose(*outCameraPosition, CameraViewControls::mountedPose(
+			{aircraft, psi, theta, phi, 1.0f}, view.headingOffsetDeg, view.pitchOffsetDeg,
+			view.rollOffsetDeg, view.forwardOffsetM, view.rightOffsetM, view.upOffsetM, view.zoom));
+	}
+
 	const float cameraPitch = theta + view.pitchOffsetDeg;
 	const float cameraHeading = CameraPresets::normalHeading(static_cast<double>(psi) + view.headingOffsetDeg);
 	const float cameraRoll = phi + view.rollOffsetDeg;

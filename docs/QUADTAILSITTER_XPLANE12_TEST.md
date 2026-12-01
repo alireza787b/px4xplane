@@ -35,8 +35,9 @@ The canonical reference is
 It contains **209 defaults**: the frozen 211-value profile with the four
 obsolete `FD_FAIL_R`, `FD_FAIL_P`, `FD_FAIL_R_TTRI` and `FD_FAIL_P_TTRI`
 assignments replaced by `FD_TILT_ERROR=85` and `FD_TILT_ERROR_T=1`.
-The experimental profile also tests revised takeoff and high-descent settings.
-The near-ground landing settings, FW gains and 10 m quad-chute floor are unchanged.
+The experimental profile includes the revised takeoff and high-descent settings
+and a fixed-wing roll candidate. The near-ground landing settings and 10 m
+quad-chute floor are unchanged.
 
 Selected cross-checks, not a replacement for the complete profile:
 
@@ -49,7 +50,10 @@ Selected cross-checks, not a replacement for the complete profile:
 | MPC_Z_V_AUTO_DN | 3.0 |
 | MC_ROLLRATE_P | 0.06 |
 | MC_PITCHRATE_P | 0.16 |
-| FW_RR_P | 0.26 |
+| FW_R_TC | 1.0 |
+| FW_RR_P | 0.40 |
+| FW_RR_D | 0.03 |
+| FW_RR_FF | 0.50 |
 | FW_T_I_GAIN_PIT | 0.10 |
 | FW_THR_TRIM | 0.18 |
 | FW_AIRSPD_STALL | 17 |
@@ -74,8 +78,10 @@ inside the plugin directory.
 ## Flight Check
 
 1. Confirm model loading, original CG, QGC telemetry and effective parameters.
-2. Set the planned takeoff and transition heights in the mission. The 50 m
-   default for standalone Takeoff is not a transition-clearance recommendation.
+2. Set the planned takeoff and transition heights in the mission. In QGC's Fly
+   view, type the desired height in the Takeoff slider. It has its own initial
+   value. The PX4 console's `commander takeoff` uses the 50 m airframe default,
+   which is not a transition-clearance recommendation.
    The 10 m quad-chute floor is relative to PX4's local altitude origin,
    not Home or terrain, and is not a target or a recommended transition height.
 3. Begin with hover, a modest movement/stop and a controlled Land after an
@@ -98,12 +104,9 @@ inside the plugin directory.
 - The accepted flight used mission takeoff at 50 m and about 25 seconds of
   fixed-wing flight before RTL. It did not validate the prescribed 180 m
   takeoff/60-second fixed-wing scenario or a payload/CG/wind/FPS envelope.
-- Preserve `FW_R_TC=1.5` during metadata review; clamping it changes the
-  tune. Remaining fixed-wing oscillation and back-transition height gain
-  belong in the flight comparison.
+- The Dec 1 run on `9ef005942d` measured 3.4 s to 10 cm of climb and about
+  3 m/s during high descent. Late roll edits reduced bank error but the highest
+  derivative gain increased motor activity. The revised roll settings are a
+  candidate, not an already-flown combination.
 - Retain source/model identity, effective parameters and ULog results.
   TruthCapture is optional development evidence.
-- The 2026-12-01 flight on `8a9a80dd9e` took 9 s from command to 10 cm of
-  climb. The hover estimate settled at 0.38 to 0.40 and high descent followed
-  the old 1.6 m/s limit. The current takeoff and descent settings are
-  candidates; compare with the same loaded weight and CG before accepting.

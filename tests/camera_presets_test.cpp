@@ -75,6 +75,23 @@ int main()
 
     using CameraViewControls::Motion;
     using CameraViewControls::Pose;
+    using CameraViewControls::mountedPose;
+    const auto fpvLevel = mountedPose({launch, 32.0f, -90.0f, -15.0f, 1.0f},
+                                    0, 90, 0, 0.85f, 0, 0, .9f);
+    expectNear(fpvLevel.heading, 17.0);
+    expectNear(fpvLevel.pitch, 0.0);
+    expectNear(fpvLevel.roll, 0.0);
+    const auto fpvBanked = mountedPose({launch, 90.0f, -70.0f, -90.0f, 1.0f},
+                                     0, 90, 0, 0.85f, 0, 0, .9f);
+    expectPosition(fpvBanked.position, {100.0, 20.0, -50.85});
+    expectNear(fpvBanked.pitch, 0.0);
+    expectNear(fpvBanked.roll, -20.0);
+    const auto fpvHover = mountedPose({launch, 65.0f, 0.0f, 0.0f, 1.0f},
+                                    0, 90, 0, 0.85f, 0, 0, .9f);
+    expectPosition(fpvHover.position, {100.0, 20.85, -50.0});
+    expectNear(fpvHover.pitch, 90.0);
+    expectNear(fpvHover.heading, 65.0);
+
     Pose adjusted{top.position, top.heading, top.pitch, 0.0f, 1.0f};
     Motion turn;
     turn.yaw = 450.0;

@@ -140,6 +140,10 @@ PX4 actuator outputs are normalized floating-point setpoints, so px4xplane curre
 `cameraViews`
 : Plugin-owned camera presets available from `PX4 X-Plane > Camera Views` and X-Plane command bindings such as `px4xplane/camera/view_1`.
 
+Append `|body` after the zoom field to mount a preset rigidly to the aircraft.
+The angles rotate in the aircraft frame and the offsets are measured along
+the mounted camera's axes. Existing eight-field views keep their old behavior.
+
 The menu also has three built-in presets. They work with any airframe, even
 without `cameraViews` in its configuration:
 

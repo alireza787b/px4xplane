@@ -9,7 +9,7 @@ for the proposed upstream changes.
 
 | Airframe | What the logs show | What still needs a check |
 | --- | --- | --- |
-| [QuadTailsitter](QUADTAILSITTER_XPLANE12_TEST.md) | The matching compact model completed takeoff, both transitions and landing with firmware `ecff79850f`. The logged parameters matched the maintained profile used on that run. | The later 10 m quad-chute floor and the updated upstream base need a fresh run. The compact settings are not for the older model. |
+| [QuadTailsitter](QUADTAILSITTER_XPLANE12_TEST.md) | The matching compact model completed takeoff, both transitions and automatic landing on the draft (`9ef005942d`). High descent tracked about 3 m/s. | Verify the revised roll candidate without mid-flight edits. It is not a payload, wind or CG envelope validation. |
 | [Alia 250](ALIA_XPLANE12_TEST.md) | The reviewed settings on `95a0c23482` completed takeoff, both transitions, fixed-wing loiter and landing. | The run does not establish cruise power reserve or a full wind, speed or payload envelope. Two transition values exceed the current PX4 parameter metadata limits and need upstream review. |
 | [EHang 184](EHANG184_XPLANE12_TEST.md) | The reviewed settings on `95a0c23482` covered hover, GoTo, Return and landing. | A full settled orbit and separate 50 m and 30 m holds were not confirmed. |
 | [Cessna 172](CESSNA172_XPLANE12_TEST.md) | The pitch-limit and wheel-steering candidates were flown on `95a0c23482` with the old mapping. The corrected mapping and connection were checked on the ground. | Repeat the automatic landing with both elevator halves mapped before treating the tuning as final. |

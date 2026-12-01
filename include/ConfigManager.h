@@ -81,6 +81,7 @@ struct CameraViewConfig {
     float headingOffsetDeg = 0.0f;
     float rollOffsetDeg = 0.0f;
     float zoom = 1.0f;
+    bool bodyMounted = false;
 };
 
 

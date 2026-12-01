@@ -315,7 +315,7 @@
         type: "camera_views",
         default: "",
         reload_policy: "live_reload",
-        description: "Optional camera presets for the active airframe. Format: Label|forward_m|right_m|up_m|pitch_offset_deg|heading_offset_deg|roll_offset_deg|zoom; repeat entries with semicolons."
+        description: "Camera presets: Label|forward_m|right_m|up_m|pitch_offset_deg|heading_offset_deg|roll_offset_deg|zoom. Append |body for a rigid mount. Separate views with semicolons."
       },
       channelN: {
         type: "actuator_mapping",
@@ -491,7 +491,8 @@
           pitch: parts[4] || "0.0",
           heading: parts[5] || "0.0",
           roll: parts[6] || "0.0",
-          zoom: parts[7] || "1.0"
+          zoom: parts[7] || "1.0",
+          bodyMounted: parts[8] === "body"
         };
       });
   }
@@ -507,7 +508,8 @@
         camera.pitch,
         camera.heading,
         camera.roll,
-        camera.zoom
+        camera.zoom,
+        ...(camera.bodyMounted ? ["body"] : [])
       ].map((part) => String(part ?? "").trim()).join("|"))
       .join("; ");
   }
@@ -546,12 +548,12 @@
       }
       for (const [index, entry] of entries.entries()) {
         const parts = entry.split("|").map((part) => part.trim());
-        if (parts.length !== 8) {
-          addIssue(issues, "error", location, `camera ${index + 1} must have 8 pipe-separated fields`);
+        if (parts.length !== 8 && (parts.length !== 9 || parts[8] !== "body")) {
+          addIssue(issues, "error", location, `camera ${index + 1} needs 8 pipe-separated fields plus optional '|body'`);
           continue;
         }
         if (!parts[0]) addIssue(issues, "error", location, `camera ${index + 1} label is empty`);
-        for (const part of parts.slice(1)) {
+        for (const part of parts.slice(1, 8)) {
           if (!Number.isFinite(Number.parseFloat(part))) {
             addIssue(issues, "error", location, `camera ${index + 1} has non-numeric field '${part}'`);
           }
@@ -874,6 +876,7 @@
       const cameras = parseCameras(section.keys.cameraViews || "");
       const rows = cameras.map((camera, index) => `<tr data-camera-index="${index}">
         ${CAMERA_FIELDS.map(([key, label]) => `<td><label>${label}<input data-camera-field="${key}" value="${escapeHtml(camera[key])}"></label></td>`).join("")}
+        <td><label><input type="checkbox" data-camera-mount ${camera.bodyMounted ? "checked" : ""}> Body-mounted</label></td>
         <td><button data-remove-camera="1">Remove</button></td>
       </tr>`).join("");
 
@@ -886,8 +889,8 @@
           ${helpCell("cameraViews", field)}
         </div>
         <table class="cameraTable">
-          <thead><tr>${CAMERA_FIELDS.map(([, label]) => `<th>${escapeHtml(label)}</th>`).join("")}<th></th></tr></thead>
-          <tbody>${rows || "<tr><td colspan=\"9\" class=\"muted\">No camera presets configured.</td></tr>"}</tbody>
+          <thead><tr>${CAMERA_FIELDS.map(([, label]) => `<th>${escapeHtml(label)}</th>`).join("")}<th>Mount</th><th></th></tr></thead>
+          <tbody>${rows || "<tr><td colspan=\"10\" class=\"muted\">No camera presets configured.</td></tr>"}</tbody>
         </table>
         <p><button id="addCamera">Add Camera</button></p>
       </div>`;
@@ -901,6 +904,7 @@
           const input = row.querySelector(`[data-camera-field="${key}"]`);
           camera[key] = input ? input.value : "";
         }
+        camera.bodyMounted = row.querySelector("[data-camera-mount]").checked;
         cameras.push(camera);
       }
       return cameras;
@@ -1052,6 +1056,9 @@
       });
       for (const input of $("airframeEditor").querySelectorAll("[data-camera-field]")) {
         input.addEventListener("input", () => saveCameraRows(section));
+      }
+      for (const input of $("airframeEditor").querySelectorAll("[data-camera-mount]")) {
+        input.addEventListener("change", () => saveCameraRows(section));
       }
       for (const button of $("airframeEditor").querySelectorAll("[data-remove-camera]")) {
         button.addEventListener("click", () => {

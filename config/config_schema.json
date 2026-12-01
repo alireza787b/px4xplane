@@ -333,7 +333,7 @@
       "type": "camera_views",
       "default": "",
       "reload_policy": "live_reload",
-      "description": "Optional camera presets for the active airframe. Format: Label|forward_m|right_m|up_m|pitch_offset_deg|heading_offset_deg|roll_offset_deg|zoom; repeat entries with semicolons."
+      "description": "Camera presets: Label|forward_m|right_m|up_m|pitch_offset_deg|heading_offset_deg|roll_offset_deg|zoom. Append |body for a rigid mount. Separate views with semicolons."
     },
     "channelN": {
       "type": "actuator_mapping",
