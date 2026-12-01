@@ -14,7 +14,7 @@
 
 # Project name
 PROJECT := px4xplane
-VERSION := 4.3.0-rc.2
+VERSION := 4.3.0-rc.3
 
 # Compiler
 CXX := g++

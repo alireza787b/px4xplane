@@ -149,8 +149,16 @@ without `cameraViews` in its configuration:
 | Chase Behind | Follows behind and above the aircraft with a level horizon. | `px4xplane/camera/chase_rear` |
 | Chase Above | Looks straight down and follows the aircraft from above. | `px4xplane/camera/chase_top` |
 
+On the desktop, right-drag to look around, scroll to zoom, or use your X-Plane
+view bindings to move, rotate, and zoom. This also applies to configured FPV
+and custom presets. The first adjustment starts a free view at the current
+camera location; the preset stops tracking the aircraft. Select the preset
+again to resume tracking.
+
 Use **Release px4xplane Camera** or switch to a native X-Plane view to exit.
 Loading another aircraft or starting at another airport resets the operator position.
+In VR, X-Plane manages the view and headset tracking. The plugin releases its
+camera when VR starts and cannot carry the custom exterior position into VR.
 
 `actuatorSmoothingTimeConstantSec`
 : Optional first-order smoothing between PX4 HIL actuator packets and X-Plane frames. Use small values such as `0.02` to `0.05` only for visibly stepped fixed-wing surfaces. Do not use smoothing to hide unstable tuning.

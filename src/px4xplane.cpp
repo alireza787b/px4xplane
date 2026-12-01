@@ -22,12 +22,15 @@
 #include "HILSensorFlowController.h"
 #include "HILSensorResampler.h"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 #include <optional>
 #include "CameraPresets.h"
+#include "CameraViewControls.h"
 #include "TimestampProvider.h"
 
 
@@ -227,6 +230,7 @@ struct CameraDataRefs {
 	XPLMDataRef groundSpeed = nullptr;
 	XPLMDataRef heightAgl = nullptr;
 	XPLMDataRef viewSize = nullptr;
+	XPLMDataRef vrEnabled = nullptr;
 	bool initialized = false;
 };
 
@@ -241,6 +245,33 @@ static CameraDataRefs g_cameraRefs;
 static XPLMCommandRef g_externalViewCommand = nullptr;
 static std::optional<WorldCameraPoint> g_operatorCameraPoint;
 
+using CameraViewControls::Motion;
+using CameraViewControls::Pose;
+
+struct ManualCamera {
+	WorldCameraPoint position;
+	float heading;
+	float pitch;
+	float roll;
+	float zoom;
+};
+
+struct CameraInputBinding {
+	XPLMCommandRef command = nullptr;
+	Motion rate{};
+	CameraViewControls::CommandLatch state;
+};
+
+static std::optional<Pose> g_lastCameraPose;
+static std::optional<ManualCamera> g_manualCamera;
+static std::array<CameraInputBinding, 36> g_cameraInputs;
+static XPLMWindowID g_cameraMouseWindow = nullptr;
+static bool g_cameraDragging = false;
+static int g_cameraMouseX = 0;
+static int g_cameraMouseY = 0;
+static float g_lastCameraTime = 0.0f;
+static bool g_enteringCameraVR = false;
+
 const CameraPresetCommand* cameraPresetForIndex(int index) {
 	const int presetIndex = index - MAX_CAMERA_COMMANDS;
 	return presetIndex >= 0 && presetIndex < CAMERA_PRESET_COUNT ? &cameraPresets[presetIndex] : nullptr;
@@ -248,16 +279,6 @@ const CameraPresetCommand* cameraPresetForIndex(int index) {
 
 constexpr float degToRad(float degrees) {
 	return degrees * 0.01745329251994329577f;
-}
-
-float normalizeHeading(float degrees) {
-	while (degrees < 0.0f) {
-		degrees += 360.0f;
-	}
-	while (degrees >= 360.0f) {
-		degrees -= 360.0f;
-	}
-	return degrees;
 }
 
 Vec3f addVec(const Vec3f& a, const Vec3f& b) {
@@ -295,6 +316,7 @@ void initializeCameraDataRefs() {
 	g_cameraRefs.groundSpeed = XPLMFindDataRef("sim/flightmodel/position/groundspeed");
 	g_cameraRefs.heightAgl = XPLMFindDataRef("sim/flightmodel/position/y_agl");
 	g_cameraRefs.viewSize = XPLMFindDataRef("sim/aircraft/view/acf_size_z");
+	g_cameraRefs.vrEnabled = XPLMFindDataRef("sim/graphics/VR/enabled");
 	g_cameraRefs.initialized = true;
 }
 
@@ -310,6 +332,180 @@ CameraPresets::Point aircraftCameraPosition() {
 
 float cameraViewSizeHint() {
 	return g_cameraRefs.viewSize ? XPLMGetDataf(g_cameraRefs.viewSize) : 0.0f;
+}
+
+bool cameraVRActive() {
+	initializeCameraDataRefs();
+	return g_enteringCameraVR || (g_cameraRefs.vrEnabled && XPLMGetDatai(g_cameraRefs.vrEnabled));
+}
+
+void resetCameraState() {
+	g_activeCameraIndex = -1;
+	g_manualCamera.reset();
+	g_lastCameraPose.reset();
+	g_cameraDragging = false;
+	g_lastCameraTime = XPLMGetElapsedTime();
+	for (auto& input : g_cameraInputs) {
+		input.state.clearMotion();
+	}
+	if (g_cameraMouseWindow) {
+		XPLMSetWindowIsVisible(g_cameraMouseWindow, 0);
+	}
+}
+
+std::optional<Pose> manualCameraPose() {
+	if (!g_manualCamera) {
+		return std::nullopt;
+	}
+	const auto& camera = *g_manualCamera;
+	Pose pose{{}, camera.heading, camera.pitch, camera.roll, camera.zoom};
+	XPLMWorldToLocal(camera.position.latitude, camera.position.longitude, camera.position.altitude,
+		&pose.position.x, &pose.position.y, &pose.position.z);
+	return CameraViewControls::isFinite(pose) ? std::optional<Pose>{pose} : std::nullopt;
+}
+
+void editCamera(const Motion& motion) {
+	auto pose = g_manualCamera ? manualCameraPose() : g_lastCameraPose;
+	if (!pose) {
+		return;
+	}
+	CameraViewControls::move(*pose, motion);
+	if (!CameraViewControls::isFinite(*pose)) {
+		return;
+	}
+	WorldCameraPoint point{};
+	XPLMLocalToWorld(pose->position.x, pose->position.y, pose->position.z,
+		&point.latitude, &point.longitude, &point.altitude);
+	if (!std::isfinite(point.latitude) || !std::isfinite(point.longitude) || !std::isfinite(point.altitude)) {
+		return;
+	}
+	g_manualCamera = ManualCamera{point, pose->heading, pose->pitch, pose->roll, pose->zoom};
+}
+
+void applyCameraInputs(float seconds, const CameraInputBinding* single = nullptr) {
+	if (seconds <= 0.0f) {
+		return;
+	}
+	Motion motion;
+	bool haveInput = false;
+	for (const auto& input : g_cameraInputs) {
+		if (single ? &input != single : !input.state.held) {
+			continue;
+		}
+		haveInput = true;
+		motion.forward += input.rate.forward * seconds;
+		motion.right += input.rate.right * seconds;
+		motion.up += input.rate.up * seconds;
+		motion.yaw += input.rate.yaw * seconds;
+		motion.pitch += input.rate.pitch * seconds;
+		motion.zoomStops += input.rate.zoomStops * seconds;
+	}
+	if (haveInput) {
+		const double speed = std::clamp(CameraPresets::chaseDistance(cameraViewSizeHint()) * 0.55, 4.0, 40.0);
+		motion.forward *= speed;
+		motion.right *= speed;
+		motion.up *= speed;
+		editCamera(motion);
+	}
+}
+
+int cameraInputCommand(XPLMCommandRef, XPLMCommandPhase phase, void* refcon) {
+	auto& input = *static_cast<CameraInputBinding*>(refcon);
+	if (phase == xplm_CommandBegin) {
+		input.state.begin(g_activeCameraIndex >= 0 && !cameraVRActive());
+		if (input.state.held) {
+			applyCameraInputs(0.035f, &input);
+		}
+	}
+	return !(phase == xplm_CommandEnd ? input.state.end() : input.state.consumed);
+}
+
+void registerCameraInputs() {
+	constexpr struct {
+		const char* name;
+		double Motion::*axis;
+		double rate;
+	} inputs[] = {
+		{"forward", &Motion::forward, 1.0}, {"backward", &Motion::forward, -1.0},
+		{"right", &Motion::right, 1.0}, {"left", &Motion::right, -1.0},
+		{"up", &Motion::up, 1.0}, {"down", &Motion::up, -1.0},
+		{"rot_right", &Motion::yaw, 55.0}, {"rot_left", &Motion::yaw, -55.0},
+		{"rot_up", &Motion::pitch, 55.0}, {"rot_down", &Motion::pitch, -55.0},
+		{"zoom_in", &Motion::zoomStops, 1.3}, {"zoom_out", &Motion::zoomStops, -1.3},
+	};
+	constexpr const char* suffixes[] = {"", "_slow", "_fast"};
+	constexpr double multipliers[] = {1.0, 0.25, 3.0};
+	static_assert(std::size(inputs) * std::size(suffixes) == std::tuple_size<decltype(g_cameraInputs)>::value);
+	size_t index = 0;
+	for (const auto& action : inputs) {
+		for (size_t variant = 0; variant < std::size(suffixes); ++variant) {
+			auto& binding = g_cameraInputs[index++];
+			binding.command = XPLMFindCommand((std::string("sim/general/") + action.name + suffixes[variant]).c_str());
+			binding.rate.*(action.axis) = action.rate * multipliers[variant];
+			if (binding.command) {
+				XPLMRegisterCommandHandler(binding.command, cameraInputCommand, 1, &binding);
+			}
+		}
+	}
+}
+
+int cameraRightClick(XPLMWindowID, int x, int y, XPLMMouseStatus status, void*) {
+	if (g_activeCameraIndex < 0 || cameraVRActive()) {
+		return 0;
+	}
+	if (status == xplm_MouseDown) {
+		g_cameraDragging = true;
+		g_cameraMouseX = x;
+		g_cameraMouseY = y;
+		return 1;
+	}
+	if (!g_cameraDragging) {
+		return 0;
+	}
+	if (status == xplm_MouseDrag && (x != g_cameraMouseX || y != g_cameraMouseY)) {
+		Motion motion;
+		motion.yaw = (x - g_cameraMouseX) * 0.20;
+		motion.pitch = (y - g_cameraMouseY) * 0.20;
+		editCamera(motion);
+		g_cameraMouseX = x;
+		g_cameraMouseY = y;
+	}
+	if (status == xplm_MouseUp) {
+		g_cameraDragging = false;
+	}
+	return 1;
+}
+
+int cameraMouseWheel(XPLMWindowID, int, int, int wheel, int clicks, void*) {
+	if (g_activeCameraIndex < 0 || cameraVRActive() || wheel != 0 || clicks == 0) {
+		return 0;
+	}
+	Motion motion;
+	motion.zoomStops = clicks * 0.15;
+	editCamera(motion);
+	return 1;
+}
+
+void showCameraMouseWindow() {
+	XPLMCreateWindow_t window{};
+	XPLMGetScreenBoundsGlobal(&window.left, &window.top, &window.right, &window.bottom);
+	if (g_cameraMouseWindow) {
+		XPLMSetWindowGeometry(g_cameraMouseWindow, window.left, window.top, window.right, window.bottom);
+		XPLMSetWindowIsVisible(g_cameraMouseWindow, 1);
+		return;
+	}
+	// Lowest-layer, undecorated input surface: leave left clicks and floating UI alone.
+	window.structSize = sizeof(window);
+	window.visible = 1;
+	window.drawWindowFunc = [](XPLMWindowID, void*) {};
+	window.handleRightClickFunc = cameraRightClick;
+	window.handleMouseWheelFunc = cameraMouseWheel;
+	window.decorateAsFloatingWindow = xplm_WindowDecorationNone;
+	window.layer = xplm_WindowLayerFlightOverlay;
+	g_cameraMouseWindow = XPLMCreateWindowEx(&window);
+	if (g_cameraMouseWindow) {
+		XPLMSetWindowGravity(g_cameraMouseWindow, 0.0f, 1.0f, 1.0f, 0.0f);
+	}
 }
 
 bool captureOperatorCamera() {
@@ -380,50 +576,66 @@ std::optional<CameraPresets::View> builtInCameraView(CameraPreset preset,
 	return std::nullopt;
 }
 
+int renderCameraPose(XPLMCameraPosition_t& output, const Pose& pose) {
+	if (!CameraViewControls::isFinite(pose)) {
+		resetCameraState();
+		return 0;
+	}
+	g_lastCameraPose = pose;
+	output.x = static_cast<float>(pose.position.x);
+	output.y = static_cast<float>(pose.position.y);
+	output.z = static_cast<float>(pose.position.z);
+	output.pitch = pose.pitch;
+	output.heading = pose.heading;
+	output.roll = pose.roll;
+	output.zoom = pose.zoom;
+	return 1;
+}
+
 int customCameraCallback(XPLMCameraPosition_t* outCameraPosition, int inIsLosingControl, void*) {
-	if (inIsLosingControl) {
-		g_activeCameraIndex = -1;
+	if (inIsLosingControl || !outCameraPosition || g_activeCameraIndex < 0 || cameraVRActive()) {
+		resetCameraState();
 		return 0;
 	}
 
-	if (!outCameraPosition || g_activeCameraIndex < 0 || !hasCameraPositionDataRefs()) {
-		return 0;
+	const float now = XPLMGetElapsedTime();
+	applyCameraInputs(std::clamp(now - g_lastCameraTime, 0.0f, 0.05f));
+	g_lastCameraTime = now;
+	if (const auto manual = manualCameraPose()) {
+		return renderCameraPose(*outCameraPosition, *manual);
 	}
 
 	const auto aircraft = aircraftCameraPosition();
 	const float psi = XPLMGetDataf(g_cameraRefs.heading);
 	if (!CameraPresets::isFinite(aircraft) || !std::isfinite(psi)) {
-		g_activeCameraIndex = -1;
+		resetCameraState();
 		return 0;
 	}
 
 	if (const auto* preset = cameraPresetForIndex(g_activeCameraIndex)) {
 		const auto view = builtInCameraView(preset->preset, aircraft, psi);
 		if (!view) {
-			g_activeCameraIndex = -1;
+			resetCameraState();
 			return 0;
 		}
-		outCameraPosition->x = static_cast<float>(view->position.x);
-		outCameraPosition->y = static_cast<float>(view->position.y);
-		outCameraPosition->z = static_cast<float>(view->position.z);
-		outCameraPosition->pitch = view->pitch;
-		outCameraPosition->heading = view->heading;
-		outCameraPosition->roll = 0.0f;
-		outCameraPosition->zoom = 1.0f;
-		return 1;
+		return renderCameraPose(*outCameraPosition, {view->position, view->heading, view->pitch, 0.0f, 1.0f});
 	}
 
 	if (g_activeCameraIndex >= static_cast<int>(ConfigManager::cameraViews.size()) ||
 		!g_cameraRefs.pitch || !g_cameraRefs.roll) {
-		g_activeCameraIndex = -1;
+		resetCameraState();
 		return 0;
 	}
 	const CameraViewConfig& view = ConfigManager::cameraViews[static_cast<size_t>(g_activeCameraIndex)];
 	const float theta = XPLMGetDataf(g_cameraRefs.pitch);
 	const float phi = XPLMGetDataf(g_cameraRefs.roll);
+	if (!std::isfinite(theta) || !std::isfinite(phi)) {
+		resetCameraState();
+		return 0;
+	}
 
 	const float cameraPitch = theta + view.pitchOffsetDeg;
-	const float cameraHeading = normalizeHeading(psi + view.headingOffsetDeg);
+	const float cameraHeading = CameraPresets::normalHeading(static_cast<double>(psi) + view.headingOffsetDeg);
 	const float cameraRoll = phi + view.rollOffsetDeg;
 	const Vec3f forward = cameraLookVector(cameraHeading, cameraPitch);
 	const Vec3f right = cameraLookVector(cameraHeading + 90.0f, 0.0f);
@@ -432,20 +644,19 @@ int customCameraCallback(XPLMCameraPosition_t* outCameraPosition, int inIsLosing
 		addVec(scaleVec(forward, view.forwardOffsetM), scaleVec(right, view.rightOffsetM)),
 		scaleVec(up, view.upOffsetM));
 
-	outCameraPosition->x = static_cast<float>(aircraft.x + offset.x);
-	outCameraPosition->y = static_cast<float>(aircraft.y + offset.y);
-	outCameraPosition->z = static_cast<float>(aircraft.z + offset.z);
-	outCameraPosition->pitch = cameraPitch;
-	outCameraPosition->heading = cameraHeading;
-	outCameraPosition->roll = cameraRoll;
-	outCameraPosition->zoom = view.zoom;
-	return 1;
+	return renderCameraPose(*outCameraPosition, {{aircraft.x + offset.x, aircraft.y + offset.y, aircraft.z + offset.z},
+		cameraHeading, cameraPitch, cameraRoll, view.zoom});
 }
 
 void activateCustomCamera(int cameraIndex) {
 	const auto* preset = cameraPresetForIndex(cameraIndex);
 	if (cameraIndex < 0 || (!preset && cameraIndex >= static_cast<int>(ConfigManager::cameraViews.size()))) {
 		releaseCustomCamera();
+		return;
+	}
+	if (cameraVRActive()) {
+		ConnectionManager::setLastMessage("Use X-Plane's native views in VR");
+		debugLog("Desktop camera preset not activated in VR");
 		return;
 	}
 
@@ -465,13 +676,14 @@ void activateCustomCamera(int cameraIndex) {
 	const std::string label = preset ? preset->label : ConfigManager::cameraViews[static_cast<size_t>(cameraIndex)].label;
 	if (g_activeCameraIndex >= 0) {
 		XPLMDontControlCamera();
-		g_activeCameraIndex = -1;
 	}
+	resetCameraState();
 	if (g_externalViewCommand) {
 		XPLMCommandOnce(g_externalViewCommand);
 	}
 	g_activeCameraIndex = cameraIndex;
 	XPLMControlCamera(xplm_ControlCameraUntilViewChanges, customCameraCallback, nullptr);
+	showCameraMouseWindow();
 	ConnectionManager::setLastMessage(label + " camera active");
 	debugLog((std::string("Activated camera view: ") + label).c_str());
 }
@@ -482,7 +694,7 @@ void releaseCustomCamera() {
 	}
 
 	XPLMDontControlCamera();
-	g_activeCameraIndex = -1;
+	resetCameraState();
 	ConnectionManager::setLastMessage("Camera released to X-Plane");
 	debugLog("Released custom camera control");
 }
@@ -513,6 +725,7 @@ int cameraCommandHandler(XPLMCommandRef inCommand, XPLMCommandPhase inPhase, voi
 }
 
 void registerCameraCommands() {
+	registerCameraInputs();
 	for (int i = 0; i < MAX_CAMERA_COMMANDS; ++i) {
 		char commandName[64];
 		char commandDesc[96];
@@ -530,6 +743,16 @@ void registerCameraCommands() {
 }
 
 void unregisterCameraCommands() {
+	for (auto& input : g_cameraInputs) {
+		if (input.command) {
+			XPLMUnregisterCommandHandler(input.command, cameraInputCommand, 1, &input);
+		}
+		input = {};
+	}
+	if (g_cameraMouseWindow) {
+		XPLMDestroyWindow(g_cameraMouseWindow);
+		g_cameraMouseWindow = nullptr;
+	}
 	for (int i = 0; i < MAX_CAMERA_COMMANDS; ++i) {
 		if (cameraViewCmds[i]) {
 			XPLMUnregisterCommandHandler(cameraViewCmds[i], cameraCommandHandler, 1, nullptr);
@@ -1908,6 +2131,7 @@ PLUGIN_API void XPluginStop(void) {
 }
 
 PLUGIN_API int XPluginEnable(void) {
+	g_enteringCameraVR = false;
 	XPLMDebugString("px4xplane: Plugin enabled\n");
 	return 1;
 }
@@ -1927,6 +2151,12 @@ PLUGIN_API void XPluginDisable(void) {
 PLUGIN_API void XPluginReceiveMessage(XPLMPluginID inFromWho, int inMessage, void* inParam) {
 	if (inFromWho != XPLM_PLUGIN_XPLANE) {
 		return;
+	}
+	if (inMessage == XPLM_MSG_ENTERED_VR) {
+		g_enteringCameraVR = true;
+		releaseCustomCamera();
+	} else if (inMessage == XPLM_MSG_EXITING_VR) {
+		g_enteringCameraVR = false;
 	}
 	const bool userPlaneChanged = (inMessage == XPLM_MSG_PLANE_LOADED ||
 		inMessage == XPLM_MSG_PLANE_UNLOADED) && inParam == nullptr;

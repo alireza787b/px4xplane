@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0-rc.3] - 2026-12-01
+
+### Fixed
+
+- Let desktop users look around, move and zoom from any camera preset.
+  The first adjustment detaches from tracking; reselect the preset to resume.
+- Return control to X-Plane when entering VR.
+
 ### Changed
 
 - Start the launcher on official PX4 `main` by default. Use `--experimental`

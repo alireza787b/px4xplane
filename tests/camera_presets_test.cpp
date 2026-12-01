@@ -1,4 +1,5 @@
 #include "CameraPresets.h"
+#include "CameraViewControls.h"
 
 #include <cassert>
 #include <cmath>
@@ -53,4 +54,48 @@ int main()
     expectNear(chaseDistance(invalid), 22.0);
     expectNear(chaseDistance(0.1f), 4.0);
     expectNear(chaseDistance(1000.0f), 100.0);
+
+    using CameraViewControls::Motion;
+    using CameraViewControls::Pose;
+    Pose adjusted{top.position, top.heading, top.pitch, 0.0f, 1.0f};
+    Motion turn;
+    turn.yaw = 100.0;
+    turn.pitch = 90.0;
+    CameraViewControls::move(adjusted, turn);
+    expectPosition(adjusted.position, top.position);
+    expectNear(adjusted.heading, 90.0);
+    expectNear(adjusted.pitch, 0.0);
+    Motion translate;
+    translate.forward = 10.0;
+    translate.right = 2.0;
+    translate.up = 3.0;
+    translate.zoomStops = 1.0;
+    CameraViewControls::move(adjusted, translate);
+    expectPosition(adjusted.position, {130.0, 56.0, -78.0});
+    expectNear(adjusted.zoom, 2.0);
+    Motion limits;
+    limits.pitch = 500.0;
+    limits.zoomStops = 100.0;
+    CameraViewControls::move(adjusted, limits);
+    expectNear(adjusted.pitch, 90.0);
+    expectNear(adjusted.zoom, 16.0);
+    limits.pitch = -500.0;
+    limits.zoomStops = -100.0;
+    limits.forward = 5.0;
+    CameraViewControls::move(adjusted, limits);
+    expectPosition(adjusted.position, {130.0, 51.0, -78.0});
+    expectNear(adjusted.pitch, -90.0);
+    expectNear(adjusted.zoom, 0.25);
+    adjusted.zoom = invalid;
+    assert(!CameraViewControls::isFinite(adjusted));
+
+    CameraViewControls::CommandLatch command;
+    command.begin(false);
+    assert(!command.consumed && !command.held && !command.end());
+    command.begin(true);
+    assert(command.consumed && command.held);
+    command.clearMotion();
+    assert(command.consumed && !command.held);
+    assert(command.end());
+    assert(!command.consumed && !command.held);
 }

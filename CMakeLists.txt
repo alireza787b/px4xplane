@@ -9,7 +9,7 @@
 
 cmake_minimum_required(VERSION 3.15)
 project(px4xplane VERSION 4.3.0 LANGUAGES CXX)
-set(PX4XPLANE_DISPLAY_VERSION "${PROJECT_VERSION}-rc.2")
+set(PX4XPLANE_DISPLAY_VERSION "${PROJECT_VERSION}-rc.3")
 
 # C++ Standard
 set(CMAKE_CXX_STANDARD 17)
@@ -86,6 +86,7 @@ set(HEADERS
     include/AccelCalibration.h
     include/ActuatorSafety.h
     include/CameraPresets.h
+    include/CameraViewControls.h
     include/ByteSendQueue.h
     include/ConfigManager.h
     include/configReader.h
