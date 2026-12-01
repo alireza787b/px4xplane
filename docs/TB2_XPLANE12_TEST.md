@@ -11,18 +11,18 @@ span of about 10.8 m and a loaded mass of about 418 kg.
 2. Start the beta/developer launcher:
 
    ```bash
-   px4xplane --airframe xplane_tb2
+   px4xplane --maintained --airframe xplane_tb2
    ```
 
 3. Select **Connect to SITL** when PX4 is waiting. Confirm QGC receives
    telemetry, the estimator is ready, and `SYS_AUTOSTART=5002`.
 4. Confirm runway alignment and release the parking brake before takeoff.
 
-The beta/developer launcher uses the maintained `PX4-Autopilot-Me` fork, branch
+`--maintained` selects the `PX4-Autopilot-Me` fork, branch
 `px4xplane-airframes`. To adopt changed defaults explicitly, use:
 
 ```bash
-px4xplane --airframe xplane_tb2 --reset-params
+px4xplane --maintained --airframe xplane_tb2 --reset-params
 ```
 
 Ordinary launches preserve saved tuning. See the

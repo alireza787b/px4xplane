@@ -12,7 +12,7 @@ Weight and Balance settings; PX4 `WEIGHT_*` values do not set model loading.
 2. Start the beta/developer launcher:
 
    ```bash
-   px4xplane --airframe xplane_cessna172
+   px4xplane --maintained --airframe xplane_cessna172
    ```
 
 3. Select **Connect to SITL** when PX4 is waiting. Confirm QGC receives
@@ -20,11 +20,11 @@ Weight and Balance settings; PX4 `WEIGHT_*` values do not set model loading.
 4. Check actual braking after connection and release the parking brake
    before starting the runway takeoff.
 
-The beta/developer launcher uses the maintained `PX4-Autopilot-Me` fork, branch
+`--maintained` selects the `PX4-Autopilot-Me` fork, branch
 `px4xplane-airframes`. To adopt changed defaults explicitly, use:
 
 ```bash
-px4xplane --airframe xplane_cessna172 --reset-params
+px4xplane --maintained --airframe xplane_cessna172 --reset-params
 ```
 
 Ordinary launches preserve saved tuning. See the

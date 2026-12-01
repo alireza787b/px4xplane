@@ -89,20 +89,20 @@ from the defaults already merged into official PX4.
 
 ## Beta / Developer Launcher
 
-To test the latest project airframe settings or use guided setup on
-Ubuntu/Debian or WSL, run this single command for either installation or update:
+For guided setup on Ubuntu/Debian or WSL, run this command to install or update
+the launcher:
 
 ```bash
 (base=https://raw.githubusercontent.com/alireza787b/px4xplane/master/setup; tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT && curl -fsSL "$base/setup_px4_sitl.sh" -o "$tmp" && PX4XPLANE_LAUNCHER_BASE_URL="$base" bash "$tmp")
 ```
 
-It refreshes the launcher, reuses an existing PX4 checkout or installs one,
-checks dependencies and offers an aircraft menu. Local edits are saved aside
-only with your approval; saved flight tuning is preserved. The default source
-is the project's [maintained PX4 branch](https://github.com/alireza787b/PX4-Autopilot-Me/tree/px4xplane-airframes).
-For later sessions, run `px4xplane`. See the
-[launcher guide](docs/guided-launcher.md) for recovery, source selection and
-Windows QGC routing. The helper does not install X-Plane or replace its plugin.
+Accept the command installation on first use. In a new terminal, run
+`px4xplane` for official PX4 `main`, or `px4xplane --experimental` to test
+the project's pending airframe changes. Both open the same aircraft menu.
+Saved tuning is preserved; local source edits are saved aside only with your
+approval. See the [launcher guide](docs/guided-launcher.md) for source
+selection, build recovery and Windows QGC routing. The launcher does not
+install X-Plane or replace its plugin.
 
 ## Networking
 

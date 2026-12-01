@@ -93,7 +93,8 @@ class SetupLauncherTest(unittest.TestCase):
                 result = shell(SOURCE, (flag,))
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stderr, "")
-                self.assertIn("--maintained (default; maintained X-Plane airframes)", result.stdout)
+                self.assertIn("Normal use: no arguments, or --official", result.stdout)
+                self.assertIn("--experimental", result.stdout)
                 self.assertIn("--validation (experimental TECS PR #27670 only)", result.stdout)
                 self.assertIn("Custom repository/branch overrides", result.stdout)
                 self.assertIn("--airframe", result.stdout)
@@ -104,9 +105,10 @@ class SetupLauncherTest(unittest.TestCase):
                     self.assertIn(f"--without-{guard}-guard", result.stdout)
                     self.assertIn(f"PR #{number}", result.stdout)
 
-    def test_maintained_default_and_official_alias_have_no_experimental_guards(self):
-        for args, mode, repo, branch in (((), 'maintained', MAINTAINED_REPO, 'px4xplane-airframes'),
+    def test_official_default_and_explicit_sources_have_no_automatic_guard(self):
+        for args, mode, repo, branch in (((), 'official', OFFICIAL_REPO, 'main'),
                                        (('--maintained',), 'maintained', MAINTAINED_REPO, 'px4xplane-airframes'),
+                                       (('--experimental',), 'experimental', MAINTAINED_REPO, 'tune/xplane-alia-ehang-defaults'),
                                        (('--official',), 'official', OFFICIAL_REPO, 'main'),
                                        (('--exact-pr',), 'official', OFFICIAL_REPO, 'main')):
             with self.subTest(args=args):
@@ -131,27 +133,22 @@ class SetupLauncherTest(unittest.TestCase):
                 for number in ('27533', '27601', '27793'):
                     self.assertNotIn(number, output)
 
-    def test_intro_is_compact_ascii_and_keeps_requirements_prompt(self):
-        intro = SOURCE.split('# === Introductory Information ===\n', 1)[1].split(
-            '# === Prerequisites Check ===', 1)[0]
-        intro.encode('ascii')
+    def test_intro_is_compact_ascii_and_has_no_wait(self):
         function_source('print_launcher_selection').encode('ascii')
-        for args in ((), ('--official',), ('--validation',)):
-            result = shell(OPTIONS + '\nCLONE_PATH=/local/PX4\n'
-                           'highlight() { printf "%s\\n" "$*"; }\n' + intro + '\n:\n', args)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('Checkout: /local/PX4', result.stdout)
-            self.assertIn('Requirements:', result.stdout)
-            self.assertIn('Press Enter to continue', result.stdout)
-            self.assertLessEqual(len(result.stdout.splitlines()), 14)
+        self.assertNotIn('Press Enter to continue', SOURCE)
+        for args in ((), ('--experimental',), ('--validation',)):
+            output = self.selection(*args)
+            self.assertLessEqual(len(output.split('path=', 1)[0].splitlines()), 6)
             for obsolete in ('Author:', 'Current Status:', 'Supported Aircraft:', 'Retired', 'merged'):
-                self.assertNotIn(obsolete, result.stdout)
-            self.assertEqual('TECS PR #27670: enabled' in result.stdout, args == ('--validation',))
+                self.assertNotIn(obsolete, output)
+            self.assertEqual('TECS PR #27670: enabled' in output, args == ('--validation',))
 
     def test_conflicting_modes_fail_in_either_order(self):
         cases = (
             ("--validation", "--official"), ("--validation", "--exact-pr"),
             ("--maintained", "--official"), ("--maintained", "--validation"),
+            ("--experimental", "--official"), ("--experimental", "--maintained"),
+            ("--experimental", "--validation"),
             ("--official", "--with-tecs-alt-guard"),
             ("--validation", "--without-tecs-alt-guard"),
         )

@@ -560,7 +560,7 @@ exec /usr/bin/git "$@"
                 (fake/'git').chmod(0o755)
                 # Source-only bootstrap installation is tested independently of PX4 synchronization.
                 bootstrap_source = launcher.read_text()
-                setup_prefix = bootstrap_source.split('# === Introductory Information ===', 1)[0]
+                setup_prefix = bootstrap_source.split('highlight "PX4 source"', 1)[0]
                 pair_install = setup_prefix + '\nensure_sitl_runner\n'
                 result = subprocess.run(['/bin/bash', '-c', pair_install, str(launcher)], env=env,
                                         capture_output=True, text=True, timeout=30)
@@ -599,7 +599,7 @@ exec /usr/bin/git "$@"
             self.assertFalse((px4/'build/px4_sitl_default/rootfs/parameters.bson').exists())
             self.assertEqual((ROOT/'setup/setup_px4_sitl.sh').read_bytes(), source_before)
             if target:
-                self.assertNotIn('Select the X-Plane airframe to build and launch:', result.stdout)
+                self.assertNotIn('Select an airframe or Exit:', result.stderr)
             if remember:
                 env.pop('PX4XPLANE_LAUNCHER_BASE_URL')
                 result = subprocess.run(['/bin/bash', str(home/'.local/share/px4xplane/launcher/setup_px4_sitl.sh'),
@@ -674,7 +674,7 @@ class ReadmeBootstrapRecovery(unittest.TestCase):
                 self.assertIn('Empy >=3.3,<4', output.getvalue())
 
     def bootstrap(self, existing=False, fail_fetch=False, dirty=False, missing=False, consent=False,
-                  stale_path=False):
+                  stale_path=False, experimental=False):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             home, seed, commands = base/'home', base/'seed', base/'commands'
@@ -695,8 +695,9 @@ touch "$HOME/deps-ready"
                    'GIT_COMMITTER_EMAIL': 'test@example.invalid', 'FIXTURE_REMOTE': str(base/'remote.git'),
                    'FIXTURE_SETUP': str(ROOT/'setup'), 'FAIL_FETCH': str(int(fail_fetch)),
                    'MISSING_DEPS': str(int(missing))}
-            for args in (['init', '-b', 'px4xplane-airframes'], ['add', '.'],
-                         ['-c', 'commit.gpgsign=false', 'commit', '-m', 'fixture']):
+            for args in (['init', '-b', 'main'], ['add', '.'],
+                         ['-c', 'commit.gpgsign=false', 'commit', '-m', 'fixture'],
+                         ['branch', 'tune/xplane-alia-ehang-defaults']):
                 subprocess.run(['/usr/bin/git', '-C', str(seed), *args], env=env, check=True, capture_output=True)
             subprocess.run(['/usr/bin/git', 'clone', '--bare', str(seed), env['FIXTURE_REMOTE']],
                            env=env, check=True, capture_output=True)
@@ -728,7 +729,8 @@ shutil.copyfile(Path(os.environ['FIXTURE_SETUP'])/name,args[args.index('-o')+1])
 import os, sys
 args=sys.argv[1:]
 if args and args[0]=='fetch' and os.environ['FAIL_FETCH']=='1': raise SystemExit(23)
-args=[os.environ['FIXTURE_REMOTE'] if value=='https://github.com/alireza787b/PX4-Autopilot-Me.git' else value for value in args]
+repos = ('https://github.com/PX4/PX4-Autopilot.git', 'https://github.com/alireza787b/PX4-Autopilot-Me.git')
+args=[os.environ['FIXTURE_REMOTE'] if value in repos else value for value in args]
 os.execv('/usr/bin/git',['git',*args])
 ''',
                 'python3': '''#!/bin/sh
@@ -765,19 +767,21 @@ binary.chmod(0o755)
                     process = subprocess.Popen(['/bin/bash', '-c', command], env=env, cwd=base,
                                                stdin=slave, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                     os.close(slave)
-                    os.write(master, b'\ny\n\n1\n')
+                    os.write(master, b'y\n\n1\n')
                     stdout, stderr = process.communicate(timeout=30)
                     result = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
                 finally:
                     os.close(master)
             else:
                 result = subprocess.run(['/bin/bash', '-c', command], env=env, cwd=base,
-                                        input='\n\n\n1\n', capture_output=True, text=True, timeout=30)
+                                        input='\n1\n', capture_output=True, text=True, timeout=30)
             refreshed = home/'.local/bin/px4xplane'
             self.assertTrue(refreshed.is_symlink(), result.stdout+result.stderr)
             self.assertEqual(refreshed.read_bytes(), (ROOT/'setup/setup_px4_sitl.sh').read_bytes())
             self.assertEqual((home/'downloads').read_text().splitlines(), ['setup_px4_sitl.sh', 'launch_sitl.py'])
             self.assertNotIn('\x1b', result.stdout)
+            self.assertIn('Mode: official', result.stdout)
+            self.assertIn('Branch: main', result.stdout)
             if fail_fetch or dirty or (existing and missing and not consent):
                 self.assertNotEqual(result.returncode, 0, result.stdout+result.stderr)
                 self.assertNotIn('NO_ARG_BOOTSTRAP_CONSOLE', result.stdout)
@@ -792,12 +796,25 @@ binary.chmod(0o755)
                 self.assertIn('# keep my edit', (checkout/'.gitignore').read_text())
                 stash = subprocess.check_output(['/usr/bin/git', '-C', str(checkout), 'stash', 'list'], env=env, text=True)
                 self.assertEqual(stash, '')
+            if experimental:
+                second = subprocess.run(['px4xplane', '--experimental'], env=env, cwd=base,
+                                        input='\n5\n', capture_output=True, text=True, timeout=30)
+                self.assertEqual(second.returncode, 0, second.stdout+second.stderr)
+                self.assertIn('Mode: experimental', second.stdout)
+                self.assertIn('Branch: tune/xplane-alia-ehang-defaults', second.stdout)
+                self.assertIn('PX4 target: xplane_qtailsitter', second.stdout)
+                self.assertIn('NO_ARG_BOOTSTRAP_CONSOLE', second.stdout)
+                self.assertEqual((home/'downloads').read_text().splitlines(),
+                                 ['setup_px4_sitl.sh', 'launch_sitl.py'])
 
     def test_exact_no_argument_readme_bootstrap_fresh(self):
         self.bootstrap(missing=True)
 
     def test_exact_no_argument_readme_bootstrap_existing(self):
         self.bootstrap(existing=True)
+
+    def test_installed_command_can_opt_in_to_experimental_after_official(self):
+        self.bootstrap(experimental=True)
 
     def test_no_argument_bootstrap_recovers_a_missing_remembered_checkout(self):
         self.bootstrap(stale_path=True, missing=True)

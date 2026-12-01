@@ -27,8 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recovery stashes, and check existing installations for missing dependencies.
 - Add friendly aircraft selection, terminal build progress and `--verbose`,
   with a single consented targeted-SITL clean retry after build failure.
-- Make guided setup use the maintained X-Plane airframe branch by default;
-  retain bare official PX4 and explicit developer validation as separate modes.
+- Start the launcher on official PX4 `main` by default. Use `--experimental`
+  for the pending airframe update or `--maintained` for the existing project branch.
+- Show an ASCII wordmark, clearer setup prompts, and elapsed build time in an
+  interactive terminal; retain full build logs.
 - Add direct airframe selection, a side-effect-free airframe list and explicit
   matched launcher updates, while preserving existing checkout work and caches.
 - Document safe checkout reuse, per-airframe saved state and explicit backed-up

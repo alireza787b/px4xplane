@@ -3,21 +3,20 @@
 ## Start Here
 
 - [README](../README.md#quick-start) - installation and beginner quick start
-- [Beta / Developer Launcher](guided-launcher.md) - optional guided setup and maintained airframe settings
+- [Beta / Developer Launcher](guided-launcher.md) - guided setup and optional experimental sources
 - [Custom Airframe Config](custom-airframe-config.md)
 - [Config Editor](config-editor.html)
 - [Config Schema](developer/config-schema.md)
 
 The current published package is `v4.2.1`. Normal setup uses native official
-PX4 targets as described in the README. The optional beta launcher uses the
-project's maintained branch for the latest airframe settings. Its `--official`
-mode selects bare upstream without those project updates. See
+PX4 targets as described in the README. The optional beta launcher also uses
+official PX4 by default; `--experimental` opts into pending airframe changes. See
 [source modes](guided-launcher.md#source-modes) before comparing results.
 
 ## Flight-Test Cards
 
-These checks use the maintained project's airframe settings via the beta
-launcher. They are not a claim that the same defaults are already upstream.
+These checks use the project's maintained airframe settings via
+`px4xplane --maintained`. They do not imply those defaults are already upstream.
 
 - [Alia 250](ALIA_XPLANE12_TEST.md)
 - [Ehang 184](EHANG184_XPLANE12_TEST.md)
@@ -93,7 +92,7 @@ for the optional, explicitly enabled MAVLink Router path.
 
 ## Developer Validation
 
-- [Source Modes](guided-launcher.md#source-modes) - maintained defaults and bare upstream
+- [Source Modes](guided-launcher.md#source-modes) - official PX4, experimental and maintained branches
 - [Build Guide](BUILD.md)
 - [Developer Guide](DEVELOPER.md) - development, CI and release policy
 - [Airframe Reference Contract](DEVELOPER.md#airframe-reference-contract)
