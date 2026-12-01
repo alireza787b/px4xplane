@@ -40,6 +40,8 @@ assert.deepStrictEqual(
 );
 assert.strictEqual(editor.parseCameras("Forward|1|0|0|0|0|0|0.9; Down|0|0|-1|-90|0|0|0.8").length, 2);
 assert(editor.serializeCameras([{ label: "Chase", forward: "-8", right: "0", up: "2", pitch: "-8", heading: "0", roll: "0", zoom: "0.7" }]).includes("Chase|-8"));
+const cameraRows = "FPV|0.85|0|0|90|0|0|0.9|body; Down|0|0|-1|-90|0|0|0.8";
+assert.strictEqual(editor.serializeCameras(editor.parseCameras(cameraRows)), cameraRows);
 assert.deepStrictEqual(editor.parseIndices("[0 2 3]"), [0, 2, 3]);
 assert.strictEqual(editor.serializeIndices([0, 2, 3]), "[0 2 3]");
 assert.deepStrictEqual(editor.parseRangeValue("[-1 1]"), { min: "-1", max: "1" });
@@ -64,6 +66,7 @@ autoPropBrakes = 9
 autoPropBrakeApplyThreshold = 0.2
 autoPropBrakeReleaseThreshold = 0.1
 autoPropBrakeMode = broken
+cameraViews = FPV|0.85|0|0|90|0|0|0.9|invalid
 `);
 
 const messages = editor.validateConfig(bad, schema).map((issue) => `${issue.level}:${issue.location}:${issue.message}`);
@@ -77,6 +80,7 @@ assert(messages.some((message) => message.includes("expected one of: feather, ha
 assert(messages.some((message) => message.includes("empty dataref")));
 assert(messages.some((message) => message.includes("floatArray requires")));
 assert(messages.some((message) => message.includes("output range endpoints are equal")));
+assert(messages.some((message) => message.includes("optional '|body'")));
 
 const repoConfig = editor.parseIni(fs.readFileSync(path.join(__dirname, "..", "config", "config.ini"), "utf8"));
 assert(repoConfig.sections.some((section) => section.name === repoConfig.globals.config_name));

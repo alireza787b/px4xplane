@@ -8,15 +8,15 @@
 - [Config Editor](config-editor.html)
 - [Config Schema](developer/config-schema.md)
 
-The current published package is `v4.2.1`. Normal setup uses native official
+The stable package is `v4.3.0`. Normal setup uses native official
 PX4 targets as described in the README. The optional beta launcher also uses
 official PX4 by default; `--experimental` opts into pending airframe changes. See
 [source modes](guided-launcher.md#source-modes) before comparing results.
 
 ## Flight-Test Cards
 
-These checks use the project's maintained airframe settings via
-`px4xplane --maintained`. They do not imply those defaults are already upstream.
+The cards specify the launcher mode for each check. They do not imply the
+project's defaults are already upstream.
 
 - [Alia 250](ALIA_XPLANE12_TEST.md)
 - [Ehang 184](EHANG184_XPLANE12_TEST.md)
@@ -77,8 +77,8 @@ for the optional, explicitly enabled MAVLink Router path.
 - Plugin missing: confirm the complete `px4xplane` folder is under X-Plane's
   `Resources/plugins`, then check X-Plane `Log.txt` for load errors.
 - High accelerometer bias or unstable stationary velocity: close X-Plane,
-  replace the complete plugin folder and confirm `Log.txt` reports `v4.2.1`
-  and `FLOW:actuator_feedback`. Do not raise `EKF2_ABL_LIM` or calibrate PX4
+  replace the complete plugin folder and confirm `Log.txt` reports the
+  installed version and `FLOW:actuator_feedback`. Do not raise `EKF2_ABL_LIM` or calibrate PX4
   level to mask a timing fault. Inspect saved parameters before any explicit
   backed-up reset.
 - Actuator-feedback or sensor-queue fault: confirm the selected PX4 source,

@@ -799,12 +799,13 @@ void ConfigManager::configureCameraViews(const CSimpleIniA& ini) {
             tokens.push_back(token);
         }
 
-        if (tokens.size() != 8) {
-            XPLMDebugString(("px4xplane: [WARNING] Invalid cameraViews entry, expected 8 pipe-separated fields: " + entry + "\n").c_str());
+        if (entry.back() == '|' || (tokens.size() != 8 && (tokens.size() != 9 || tokens[8] != "body"))) {
+            XPLMDebugString(("px4xplane: [WARNING] Invalid cameraViews entry, expected 8 fields plus optional '|body': " + entry + "\n").c_str());
             continue;
         }
 
         CameraViewConfig view;
+        view.bodyMounted = tokens.size() == 9;
         view.label = tokens[0];
         if (view.label.empty()) {
             XPLMDebugString("px4xplane: [WARNING] cameraViews entry has empty label; skipping\n");

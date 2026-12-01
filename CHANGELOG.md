@@ -9,6 +9,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-01
+
+### Added
+
+- Add Operator View and two chase presets. Both chase views orbit and zoom
+  without losing the aircraft. Chase Above starts north-up; Chase Behind
+  follows smoothed ground track.
+- Add an optional rigid camera mount for custom views, used by QuadTailsitter
+  Nose / FPV.
+
+### Changed
+
+- Use official PX4 `main` by default in the optional launcher. Use
+  `--experimental` to test the pending airframe defaults. The bootstrap command
+  is unchanged.
+- Update the airframe test guides and parameter references. The plugin does
+  not install or override PX4 airframe defaults.
+- Publish releases only after the Windows, Linux, and macOS packages are
+  uploaded and verified.
+
+## [4.3.0-rc.6] - 2026-12-01
+
+### Fixed
+
+- Mount the QuadTailsitter Nose / FPV camera to the airframe so its orientation
+  stays correct through hover, transition and fixed-wing flight.
+
+### Changed
+
+- Sync the experimental QuadTailsitter reference with the roll candidate and
+  document the separate QGroundControl takeoff-height input.
+
+## [4.3.0-rc.5] - 2026-12-01
+
+### Fixed
+
+- Smooth Chase Behind using horizontal ground track instead of aircraft yaw.
+
+### Changed
+
+- Sync the experimental QuadTailsitter reference with the 50 m takeoff
+  default and candidate takeoff and high-descent settings.
+
+## [4.3.0-rc.4] - 2026-12-01
+
+### Fixed
+
+- Keep Chase Above north-up as the aircraft turns.
+
+## [4.3.0-rc.3] - 2026-12-01
+
+### Fixed
+
+- Let desktop users look around, move and zoom from any camera preset.
+  The first adjustment detaches from tracking; reselect the preset to resume.
+- Return control to X-Plane when entering VR.
+
+### Changed
+
+- Start the launcher on official PX4 `main` by default. Use `--experimental`
+  for the pending airframe update or `--maintained` for the existing project branch.
+- Show an ASCII wordmark, clearer setup prompts, and elapsed build time in an
+  interactive terminal; retain full build logs.
+
+## [4.3.0-rc.2] - 2026-12-01
+
+### Added
+
+- Add a fixed Operator View and two chase presets for every aircraft. Keep
+  existing configured views and X-Plane key bindings.
+
+## [4.3.0-rc.1] - 2026-12-01
+
+Release candidate for testing the updated X-Plane SITL defaults. The stable
+release is still `v4.2.1`.
+
 ### Fixed
 
 - Respect Git ignore rules when checking embedded repositories before sync;
@@ -27,10 +103,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recovery stashes, and check existing installations for missing dependencies.
 - Add friendly aircraft selection, terminal build progress and `--verbose`,
   with a single consented targeted-SITL clean retry after build failure.
-- Start the launcher on official PX4 `main` by default. Use `--experimental`
-  for the pending airframe update or `--maintained` for the existing project branch.
-- Show an ASCII wordmark, clearer setup prompts, and elapsed build time in an
-  interactive terminal; retain full build logs.
+- Show the px4xplane ASCII wordmark in interactive terminals only.
+- Make guided setup use the maintained X-Plane airframe branch by default;
+  retain bare official PX4 and explicit developer validation as separate modes.
 - Add direct airframe selection, a side-effect-free airframe list and explicit
   matched launcher updates, while preserving existing checkout work and caches.
 - Document safe checkout reuse, per-airframe saved state and explicit backed-up
@@ -45,13 +120,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   names without adding controller guards to normal launches.
 - Correct Cessna elevator mapping to drive both elevator halves, and refresh
   airframe cards, launcher instructions and the config-editor screenshot.
+- Record simulator validation coverage and remaining landing checks for the
+  five maintained airframes without changing their defaults.
 - Move build and release CI off the retired macOS 14 runner while retaining
   universal Intel/Apple Silicon output checks.
 - Consolidate launcher guidance and replace obsolete release-repair advice
   with immutable published tags and new-version corrections.
 
-The current package remains `4.2.1`; no new tag, release or live-flight
-acceptance is claimed here. PX4 #29598 remains draft for future tuning.
+The [PX4 defaults update](https://github.com/PX4/PX4-Autopilot/pull/30102)
+remains a draft. See [airframe validation](docs/airframe-validation.md) for
+what was flown and what still needs a check.
 
 ## [4.2.1] - 2026-08-15
 

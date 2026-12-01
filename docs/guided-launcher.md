@@ -73,6 +73,8 @@ List the canonical names with `px4xplane --list-airframes`:
 Select the same aircraft in X-Plane and the plugin. A target name or ID is not
 proof of model geometry or saved tuning. QuadTailsitter has one canonical
 profile; follow its [test card](QUADTAILSITTER_XPLANE12_TEST.md).
+See [airframe validation](airframe-validation.md) for what was flown and what
+still needs a test before promoting settings upstream.
 
 ## Existing Checkouts and Sync
 
@@ -134,6 +136,12 @@ Custom source selection is available through `--px4-repo URL`,
 Do not select a checkout reserved for a pinned comparison unless you intend
 to change its checked-out source. Preserving branch pointers does not keep
 the worktree on its previous revision.
+
+For a release-candidate launcher, use the candidate tag instead of `master`
+in the setup URL. To test a PX4 draft, pass its repository and branch.
+Leave `--airframe` unset for the aircraft menu and choose the backed-up reset
+option when asked if the test is meant to use the draft defaults.
+No evidence uploader or TruthCapture is required for this workflow.
 
 ## Saved Parameters
 

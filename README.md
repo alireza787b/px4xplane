@@ -5,7 +5,7 @@
 </p>
 
 [![Build Status](https://github.com/alireza787b/px4xplane/actions/workflows/build.yml/badge.svg)](https://github.com/alireza787b/px4xplane/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/alireza787b/px4xplane)](https://github.com/alireza787b/px4xplane/releases)
+[![Release](https://img.shields.io/github/v/release/alireza787b/px4xplane)](https://github.com/alireza787b/px4xplane/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-blue)](https://github.com/alireza787b/px4xplane)
 
@@ -13,8 +13,8 @@ PX4-XPlane connects PX4 SITL to X-Plane. It sends PX4 actuator commands to
 writable X-Plane datarefs and returns simulated IMU, GPS, barometer,
 magnetometer, airspeed, and ground-truth data.
 
-The current package is `v4.2.1` with Windows, Linux, and macOS builds. The five
-airframe mappings are Cessna 172, TB2, Ehang 184, Alia 250 and QuadTailsitter.
+[Download the stable plugin](https://github.com/alireza787b/px4xplane/releases/latest) for Windows, Linux, or macOS.
+The five airframe mappings are Cessna 172, TB2, Ehang 184, Alia 250 and QuadTailsitter.
 
 ## Latest Video
 
@@ -34,12 +34,11 @@ project video archive and playlist; future videos will be added there.
    and [installation guide](https://www.x-plane.com/kb/digital-download-install/).
 
 3. Download the plugin for your OS from
-   [Releases](https://github.com/alireza787b/px4xplane/releases). Close X-Plane,
+   [the latest stable release](https://github.com/alireza787b/px4xplane/releases/latest). Close X-Plane,
    back up custom configs, and replace the complete `px4xplane` plugin folder
    under `Resources/plugins`. Do not merge old and new package files.
-   For changes still marked [Unreleased](CHANGELOG.md#unreleased), install a
-   [source build](docs/BUILD.md) instead; an older release ZIP does not contain
-   the updated configuration.
+   Use the stable package for normal setup. For an unpublished change, build
+   the matching [source revision](docs/BUILD.md).
 
 4. Install the matching X-Plane aircraft and open it. Select its mapping under
    `Plugins > PX4 X-Plane > Airframes`, then choose `Connect to SITL`.

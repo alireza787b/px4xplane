@@ -17,6 +17,13 @@ class ValidateConfigTest(unittest.TestCase):
         errors = [issue for issue in issues if issue.level == "error"]
         self.assertEqual(errors, [])
 
+    def test_camera_mount_is_optional_and_validated(self):
+        rule = {"type": "camera_views"}
+        valid = "FPV|0.85|0|0|90|0|0|0.9"
+        for suffix in ("", "|body"):
+            self.assertEqual(list(validate_config.validate_scalar_field("Test", "cameraViews", valid + suffix, rule)), [])
+        self.assertTrue(list(validate_config.validate_scalar_field("Test", "cameraViews", valid + "|invalid", rule)))
+
     def test_detects_missing_active_section_and_bad_channel(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             path = Path(tmp_dir) / "config.ini"

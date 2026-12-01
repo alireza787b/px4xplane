@@ -34,6 +34,13 @@ Keep the existing TB2 tune in
 [`5002_xplane_tb2`](../config/px4_params/5002_xplane_tb2).
 No Alia250, EHang184, Cessna172 or QuadTailsitter gains are transferred to TB2.
 
+Automatic landing is not validated. The latest simulator logs showed missed
+approach alignment and a pitch-command step at flare entry. The separate
+bank-limit defect is fixed upstream in
+[PX4 #29952](https://github.com/PX4/PX4-Autopilot/pull/29952); use a build
+containing it for landing comparisons. Neither that fix nor the tail-travel
+and half-flap trials establish a clean touchdown.
+
 | Parameter | Value |
 | --- | ---: |
 | FW_RR_P | 0.34 |

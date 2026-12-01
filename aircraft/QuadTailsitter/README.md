@@ -25,8 +25,8 @@ they are read from the active airframe's `cameraViews` line in `config.ini`.
 
 The QuadTailsitter mapping defines:
 
-- `Nose / FPV`: in hover it points upward; in fixed-wing it points forward along
-  the virtual pitot axis.
+- `Nose / FPV`: a body-mounted view along the virtual pitot axis. It looks up in
+  hover and forward in fixed-wing, following the aircraft's actual bank.
 - `Belly / Down`: in fixed-wing it looks down toward the ground.
 - `Chase`: rear engineering chase view.
 
@@ -38,6 +38,8 @@ default quick-look keys are inconvenient or unavailable.
 The config format is:
 
 `Label|forward_m|right_m|up_m|pitch_offset_deg|heading_offset_deg|roll_offset_deg|zoom`
+
+The Nose preset ends in `|body`. Keep that suffix when reapplying a custom config.
 
 Aircraft icons, panels and X-Plane quick-look preferences belong to the
 separately installed model. They are not provided by this documentation folder.

@@ -92,12 +92,12 @@ def validate_scalar_field(section: str, key: str, value: str, field_schema: dict
             yield Issue("error", section, key, "supports at most 8 camera views")
         for entry_index, entry in enumerate(entries, start=1):
             parts = [part.strip() for part in entry.split("|")]
-            if len(parts) != 8:
-                yield Issue("error", section, key, f"camera {entry_index} must have 8 pipe-separated fields")
+            if len(parts) != 8 and (len(parts) != 9 or parts[8] != "body"):
+                yield Issue("error", section, key, f"camera {entry_index} needs 8 pipe-separated fields plus optional '|body'")
                 continue
             if not parts[0]:
                 yield Issue("error", section, key, f"camera {entry_index} label is empty")
-            for token_index, number_token in enumerate(parts[1:], start=1):
+            for token_index, number_token in enumerate(parts[1:8], start=1):
                 try:
                     parsed = float(number_token)
                 except ValueError:

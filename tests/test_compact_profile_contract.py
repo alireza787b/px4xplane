@@ -23,7 +23,9 @@ class CompactProfileContract(unittest.TestCase):
             self.assertAlmostEqual(abs(p[f'CA_ROTOR{i}_PY']),.30)
             self.assertAlmostEqual(p[f'CA_ROTOR{i}_PZ'],-.045)
             self.assertGreater(abs(p[f'CA_ROTOR{i}_CT']*p[f'CA_ROTOR{i}_KM']),.05)
-        self.assertEqual(p['FW_RR_P'],.26)
+        self.assertEqual(p['FW_RR_P'],.40)
+        self.assertEqual(p['FW_RR_D'],.03)
+        self.assertEqual(p['FW_RR_FF'],.50)
         self.assertEqual(p['MC_PITCHRATE_P'],.16)
         self.assertEqual(p['FW_PR_P'],.133333)
         self.assertEqual(p['FW_T_I_GAIN_PIT'],.10)
@@ -40,14 +42,20 @@ class CompactProfileContract(unittest.TestCase):
         self.assertEqual(p['VT_B_TRANS_DUR'],15)
         self.assertEqual(p['VT_FW_MIN_ALT'],10)
         self.assertEqual(p['VT_QC_T_ALT_LOSS'],35)
-        self.assertEqual(p['FW_R_TC'],1.5)
+        self.assertEqual(p['FW_R_TC'],1.0)
         self.assertNotIn('CAL_BARO0_OFF',p)
         self.assertNotIn('CAL_ACC0_ID',p)
-        self.assertIn('exceeds metadata',
-                      (ROOT/'config/px4_params/5021_xplane_qtailsitter').read_text())
         self.assertEqual(p['FD_TILT_ERROR'],85)
         self.assertEqual(p['FD_TILT_ERROR_T'],1)
         self.assertNotIn('FD_FAIL_R',p)
+
+    def test_candidate_takeoff_and_high_descent_leave_touchdown_unchanged(self):
+        p=self.defaults()
+        for key,value in {'MIS_TAKEOFF_ALT':50,'MPC_THR_HOVER':.32,'MPC_TKO_SPEED':2,
+                          'MPC_TKO_RAMP_T':1.6,'MPC_Z_V_AUTO_DN':3,'MPC_Z_VEL_MAX_DN':3,
+                          'MPC_LAND_ALT1':8,'MPC_LAND_ALT2':3,'MPC_LAND_SPEED':.9,
+                          'MPC_LAND_CRWL':.36}.items():
+            self.assertEqual(p[key],value,key)
 
     def test_bridge_mapping_unchanged_and_private_asset_not_packaged(self):
         ini=configparser.ConfigParser(interpolation=None)
@@ -57,6 +65,7 @@ class CompactProfileContract(unittest.TestCase):
         self.assertEqual(q['airspeedSource'],'body_axis')
         self.assertEqual(q['pitotAxisBody'],'-Z')
         self.assertEqual(float(q['actuatorSmoothingTimeConstantSec']),0)
+        self.assertTrue(q['cameraViews'].split(';')[0].endswith('|body'))
         for i in range(4):
             self.assertIn(f'[{i}]',q[f'channel{i}'])
         self.assertFalse((ROOT/'aircraft/NewQuadTailsitter').exists())

@@ -12,17 +12,17 @@ model and its original CG, not the earlier 5 kg dynamics.
 2. Start the beta/developer launcher:
 
    ```bash
-   px4xplane --maintained --airframe xplane_qtailsitter
+   px4xplane --experimental --airframe xplane_qtailsitter
    ```
 
 3. Select **Connect to SITL** when PX4 is waiting. Confirm QGC receives
    telemetry, the estimator is ready, and `SYS_AUTOSTART=5021`.
 
-`--maintained` selects the `PX4-Autopilot-Me` fork, branch
-`px4xplane-airframes`. To adopt changed defaults explicitly, use:
+`--experimental` selects the draft airframe defaults. To adopt a change in
+those defaults for a clean comparison, use:
 
 ```bash
-px4xplane --maintained --airframe xplane_qtailsitter --reset-params
+px4xplane --experimental --airframe xplane_qtailsitter --reset-params
 ```
 
 Ordinary launches preserve saved tuning. See the
@@ -35,16 +35,25 @@ The canonical reference is
 It contains **209 defaults**: the frozen 211-value profile with the four
 obsolete `FD_FAIL_R`, `FD_FAIL_P`, `FD_FAIL_R_TTRI` and `FD_FAIL_P_TTRI`
 assignments replaced by `FD_TILT_ERROR=85` and `FD_TILT_ERROR_T=1`.
-The X-Plane profile sets `VT_FW_MIN_ALT=10`; the other frozen values are unchanged.
+The experimental profile includes the revised takeoff and high-descent settings
+and a fixed-wing roll candidate. The near-ground landing settings and 10 m
+quad-chute floor are unchanged.
 
 Selected cross-checks, not a replacement for the complete profile:
 
 | Parameter | Value |
 | --- | ---: |
-| MPC_THR_HOVER | 0.26 |
+| MPC_THR_HOVER | 0.32 |
+| MIS_TAKEOFF_ALT | 50 |
+| MPC_TKO_SPEED | 2.0 |
+| MPC_TKO_RAMP_T | 1.6 |
+| MPC_Z_V_AUTO_DN | 3.0 |
 | MC_ROLLRATE_P | 0.06 |
 | MC_PITCHRATE_P | 0.16 |
-| FW_RR_P | 0.26 |
+| FW_R_TC | 1.0 |
+| FW_RR_P | 0.40 |
+| FW_RR_D | 0.03 |
+| FW_RR_FF | 0.50 |
 | FW_T_I_GAIN_PIT | 0.10 |
 | FW_THR_TRIM | 0.18 |
 | FW_AIRSPD_STALL | 17 |
@@ -69,8 +78,10 @@ inside the plugin directory.
 ## Flight Check
 
 1. Confirm model loading, original CG, QGC telemetry and effective parameters.
-2. Set the planned takeoff and transition heights in the mission. The profile's
-   `MIS_TAKEOFF_ALT=1.5` is not suitable transition clearance.
+2. Set the planned takeoff and transition heights in the mission. In QGC's Fly
+   view, type the desired height in the Takeoff slider. It has its own initial
+   value. The PX4 console's `commander takeoff` uses the 50 m airframe default,
+   which is not a transition-clearance recommendation.
    The 10 m quad-chute floor is relative to PX4's local altitude origin,
    not Home or terrain, and is not a target or a recommended transition height.
 3. Begin with hover, a modest movement/stop and a controlled Land after an
@@ -93,8 +104,9 @@ inside the plugin directory.
 - The accepted flight used mission takeoff at 50 m and about 25 seconds of
   fixed-wing flight before RTL. It did not validate the prescribed 180 m
   takeoff/60-second fixed-wing scenario or a payload/CG/wind/FPS envelope.
-- Preserve `FW_R_TC=1.5` during metadata review; clamping it changes the
-  tune. Remaining fixed-wing oscillation and back-transition height gain
-  belong in the flight comparison.
+- The Dec 1 run on `9ef005942d` measured 3.4 s to 10 cm of climb and about
+  3 m/s during high descent. Late roll edits reduced bank error but the highest
+  derivative gain increased motor activity. The revised roll settings are a
+  candidate, not an already-flown combination.
 - Retain source/model identity, effective parameters and ULog results.
   TruthCapture is optional development evidence.

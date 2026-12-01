@@ -140,6 +140,33 @@ PX4 actuator outputs are normalized floating-point setpoints, so px4xplane curre
 `cameraViews`
 : Plugin-owned camera presets available from `PX4 X-Plane > Camera Views` and X-Plane command bindings such as `px4xplane/camera/view_1`.
 
+Append `|body` after the zoom field to mount a preset rigidly to the aircraft.
+The angles rotate in the aircraft frame and the offsets are measured along
+the mounted camera's axes. Existing eight-field views keep their old behavior.
+
+The menu also has three built-in presets. They work with any airframe, even
+without `cameraViews` in its configuration:
+
+| View | Behaviour | X-Plane command |
+| --- | --- | --- |
+| Operator View | A fixed position at eye height beside the launch point. The camera pans to follow the aircraft without moving. Start with the aircraft parked so the plugin can capture the position. | `px4xplane/camera/operator` |
+| Chase Behind | Follows the smoothed direction of travel with a level horizon. Holds its direction when the aircraft is nearly stationary. | `px4xplane/camera/chase_rear` |
+| Chase Above | Follows the aircraft's position from directly above. North stays up on screen as the aircraft turns. | `px4xplane/camera/chase_top` |
+
+On the desktop, right-drag or use the X-Plane view bindings to orbit the
+aircraft in **Chase Behind** and **Chase Above**. Scroll to move the camera
+closer or farther away. Both views keep following the aircraft after you let
+go. Reselect the preset to reset its framing.
+
+In **Operator View**, FPV and other configured views, the first manual
+adjustment starts a free view at the current camera location. Select the
+preset again to resume tracking.
+
+Use **Release px4xplane Camera** or switch to a native X-Plane view to exit.
+Loading another aircraft or starting at another airport resets the operator position.
+In VR, X-Plane manages the view and headset tracking. The plugin releases its
+camera when VR starts and cannot carry the custom exterior position into VR.
+
 `actuatorSmoothingTimeConstantSec`
 : Optional first-order smoothing between PX4 HIL actuator packets and X-Plane frames. Use small values such as `0.02` to `0.05` only for visibly stepped fixed-wing surfaces. Do not use smoothing to hide unstable tuning.
 

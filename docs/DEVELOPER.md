@@ -1,6 +1,6 @@
 # Developer Guide
 
-Current published package: `v4.2.1`. Source changes belong under `Unreleased`
+Current stable package: `v4.3.0`. Source changes belong under `Unreleased`
 until a separately approved version and release are prepared.
 
 Normal setup uses native official PX4 as described in the
@@ -135,6 +135,9 @@ a new live flight or full-envelope acceptance. Use the matching
 | Manual dispatch of `build.yml` | On-demand CI build |
 | Push of a new `v*.*.*` tag | Release workflow and versioned platform ZIPs |
 
+The release workflow verifies all platform ZIPs and uploads them to a draft
+before publishing. A build or upload failure does not replace the latest release.
+
 Regular pushes to `master` do not create releases. Workflow definitions:
 [build.yml](https://github.com/alireza787b/px4xplane/blob/master/.github/workflows/build.yml) and
 [release.yml](https://github.com/alireza787b/px4xplane/blob/master/.github/workflows/release.yml).
@@ -149,8 +152,8 @@ investigate a failed build or packaging step.
 ## Versioning and Releases
 
 Use semantic versioning: patch for compatible fixes, minor for compatible
-features, major for breaking changes. Until a new release is approved, keep
-`4.2.1` current and put changes under `Unreleased`.
+features, major for breaking changes. Use a pre-release tag such as
+`v4.3.0-rc.1` for packages that are still undergoing SITL flight checks.
 
 For a separately approved future release:
 
