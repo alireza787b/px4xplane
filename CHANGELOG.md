@@ -51,7 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with immutable published tags and new-version corrections.
 
 The current package remains `4.2.1`; no new tag, release or live-flight
-acceptance is claimed here. PX4 #29598 remains draft for future tuning.
+acceptance is claimed here. The
+[upstream defaults update](https://github.com/PX4/PX4-Autopilot/pull/30102)
+remains a draft.
 
 ## [4.2.1] - 2026-08-15
 

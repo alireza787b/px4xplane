@@ -3,7 +3,9 @@
 The [PX4 simulator support PR](https://github.com/PX4/PX4-Autopilot/pull/22493)
 added these targets. This checkpoint records the X-Plane tests behind the
 maintained defaults. It does not change the official PX4 quick start or imply
-that the same settings are already upstream.
+that the same settings are already upstream. See the
+[PX4 airframe defaults draft](https://github.com/PX4/PX4-Autopilot/pull/30102)
+for the proposed upstream changes.
 
 | Airframe | What the logs show | What still needs a check |
 | --- | --- | --- |
