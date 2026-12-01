@@ -35,10 +35,14 @@ int main()
     expectPosition(rearEast.position, {100.0, 35.6, -80.0});
     expectNear(rearEast.heading, 90.0);
 
-    const auto top = topChase(next, -10.0f, 10.0f);
+    const auto top = topChase(next, 10.0f);
+    const auto topAtLaunch = topChase(launch, 10.0f);
     expectPosition(top.position, {120.0, 53.0, -80.0});
+    expectPosition(topAtLaunch.position, {100.0, 43.0, -50.0});
     expectNear(top.pitch, -90.0);
-    expectNear(top.heading, 350.0);
+    expectNear(topAtLaunch.pitch, top.pitch);
+    expectNear(top.heading, 0.0);
+    expectNear(topAtLaunch.heading, top.heading);
 
     auto operatorEye = operatorPosition(launch, 0.0f, 10.0f);
     expectPosition(operatorEye, {111.0, 20.0, -44.5});
@@ -59,7 +63,7 @@ int main()
     using CameraViewControls::Pose;
     Pose adjusted{top.position, top.heading, top.pitch, 0.0f, 1.0f};
     Motion turn;
-    turn.yaw = 100.0;
+    turn.yaw = 450.0;
     turn.pitch = 90.0;
     CameraViewControls::move(adjusted, turn);
     expectPosition(adjusted.position, top.position);

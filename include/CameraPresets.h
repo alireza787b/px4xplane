@@ -66,9 +66,10 @@ inline View rearChase(const Point& aircraft, float heading, float viewSizeHint) 
     return lookAt(offsetFrom(aircraft, heading, -distance, 0.0, 0.28 * distance), aircraft, heading);
 }
 
-inline View topChase(const Point& aircraft, float heading, float viewSizeHint) {
+inline View topChase(const Point& aircraft, float viewSizeHint) {
     const Point eye{aircraft.x, aircraft.y + 1.15 * chaseDistance(viewSizeHint), aircraft.z};
-    return lookAt(eye, aircraft, heading);
+    // At nadir, use local north for screen-up rather than the aircraft's yaw.
+    return {eye, 0.0f, -90.0f};
 }
 
 } // namespace CameraPresets

@@ -571,7 +571,7 @@ std::optional<CameraPresets::View> builtInCameraView(CameraPreset preset,
 	case CameraPreset::RearChase:
 		return CameraPresets::rearChase(aircraft, heading, cameraViewSizeHint());
 	case CameraPreset::TopChase:
-		return CameraPresets::topChase(aircraft, heading, cameraViewSizeHint());
+		return CameraPresets::topChase(aircraft, cameraViewSizeHint());
 	}
 	return std::nullopt;
 }

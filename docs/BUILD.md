@@ -945,7 +945,7 @@ For automated builds across platforms, the project includes:
   - **Native Makefiles**: Makefile.linux, Makefile.macos
 - **C++ Standard**: C++17
 - **X-Plane SDK**: Latest version included (4.0.0+)
-- **Plugin Version**: 4.3.0-rc.3
+- **Plugin Version**: 4.3.0-rc.4
 - **Repository**: [alireza787b/px4xplane](https://github.com/alireza787b/px4xplane)
 
 ## Additional Resources

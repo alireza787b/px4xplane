@@ -147,7 +147,7 @@ without `cameraViews` in its configuration:
 | --- | --- | --- |
 | Operator View | A fixed position at eye height beside the launch point. The camera pans to follow the aircraft without moving. Start with the aircraft parked so the plugin can capture the position. | `px4xplane/camera/operator` |
 | Chase Behind | Follows behind and above the aircraft with a level horizon. | `px4xplane/camera/chase_rear` |
-| Chase Above | Looks straight down and follows the aircraft from above. | `px4xplane/camera/chase_top` |
+| Chase Above | Follows the aircraft's position from directly above. North stays up on screen as the aircraft turns. | `px4xplane/camera/chase_top` |
 
 On the desktop, right-drag to look around, scroll to zoom, or use your X-Plane
 view bindings to move, rotate, and zoom. This also applies to configured FPV
