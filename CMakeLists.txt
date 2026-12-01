@@ -9,7 +9,7 @@
 
 cmake_minimum_required(VERSION 3.15)
 project(px4xplane VERSION 4.3.0 LANGUAGES CXX)
-set(PX4XPLANE_DISPLAY_VERSION "${PROJECT_VERSION}-rc.1")
+set(PX4XPLANE_DISPLAY_VERSION "${PROJECT_VERSION}-rc.2")
 
 # C++ Standard
 set(CMAKE_CXX_STANDARD 17)
@@ -85,6 +85,7 @@ option(PX4XPLANE_BUILD_TESTS "Build offline px4xplane unit tests" OFF)
 set(HEADERS
     include/AccelCalibration.h
     include/ActuatorSafety.h
+    include/CameraPresets.h
     include/ByteSendQueue.h
     include/ConfigManager.h
     include/configReader.h
@@ -548,6 +549,11 @@ if(PX4XPLANE_BUILD_TESTS)
     )
     px4xplane_enable_test_assertions(actuator_safety_test)
     add_test(NAME actuator_safety_test COMMAND actuator_safety_test)
+
+    add_executable(camera_presets_test tests/camera_presets_test.cpp)
+    target_include_directories(camera_presets_test PRIVATE "${CMAKE_SOURCE_DIR}/include")
+    px4xplane_enable_test_assertions(camera_presets_test)
+    add_test(NAME camera_presets_test COMMAND camera_presets_test)
 
     add_executable(byte_send_queue_test
         tests/byte_send_queue_test.cpp

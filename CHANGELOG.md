@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0-rc.2] - 2026-12-01
+
+### Added
+
+- Add a fixed Operator View and two chase presets for every aircraft. Keep
+  existing configured views and X-Plane key bindings.
+
 ## [4.3.0-rc.1] - 2026-12-01
 
 Release candidate for testing the updated X-Plane SITL defaults. The stable

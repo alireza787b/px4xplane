@@ -5,6 +5,7 @@
 #include "XPLMPlugin.h"
 #include "XPLMProcessing.h"
 #include "XPLMCamera.h"
+#include "XPLMScenery.h"
 #include "XPLMUtilities.h"
 #include <string>
 #include <stdio.h>
@@ -25,6 +26,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <optional>
+#include "CameraPresets.h"
 #include "TimestampProvider.h"
 
 
@@ -76,6 +79,19 @@ static int g_cameraMenuItemIndex = -1; // Global variable to store the index of 
 static XPLMCommandRef toggleEnableCmd = nullptr;
 static constexpr int MAX_CAMERA_COMMANDS = ConfigManager::MAX_CAMERA_VIEWS;
 static XPLMCommandRef cameraViewCmds[MAX_CAMERA_COMMANDS] = {};
+enum class CameraPreset { Operator, RearChase, TopChase };
+struct CameraPresetCommand {
+	CameraPreset preset;
+	const char* name;
+	const char* label;
+};
+static constexpr CameraPresetCommand cameraPresets[] = {
+	{CameraPreset::Operator, "px4xplane/camera/operator", "Operator View"},
+	{CameraPreset::RearChase, "px4xplane/camera/chase_rear", "Chase Behind"},
+	{CameraPreset::TopChase, "px4xplane/camera/chase_top", "Chase Above"},
+};
+static constexpr int CAMERA_PRESET_COUNT = sizeof(cameraPresets) / sizeof(cameraPresets[0]);
+static XPLMCommandRef cameraPresetCmds[CAMERA_PRESET_COUNT] = {};
 static XPLMCommandRef releaseCameraCmd = nullptr;
 
 static int g_enabled = 0; // Used to toggle connection state
@@ -207,12 +223,28 @@ struct CameraDataRefs {
 	XPLMDataRef heading = nullptr;
 	XPLMDataRef pitch = nullptr;
 	XPLMDataRef roll = nullptr;
+	XPLMDataRef onGround = nullptr;
+	XPLMDataRef groundSpeed = nullptr;
+	XPLMDataRef heightAgl = nullptr;
+	XPLMDataRef viewSize = nullptr;
 	bool initialized = false;
+};
+
+struct WorldCameraPoint {
+	double latitude;
+	double longitude;
+	double altitude;
 };
 
 static int g_activeCameraIndex = -1;
 static CameraDataRefs g_cameraRefs;
 static XPLMCommandRef g_externalViewCommand = nullptr;
+static std::optional<WorldCameraPoint> g_operatorCameraPoint;
+
+const CameraPresetCommand* cameraPresetForIndex(int index) {
+	const int presetIndex = index - MAX_CAMERA_COMMANDS;
+	return presetIndex >= 0 && presetIndex < CAMERA_PRESET_COUNT ? &cameraPresets[presetIndex] : nullptr;
+}
 
 constexpr float degToRad(float degrees) {
 	return degrees * 0.01745329251994329577f;
@@ -259,13 +291,93 @@ void initializeCameraDataRefs() {
 	g_cameraRefs.heading = XPLMFindDataRef("sim/flightmodel/position/psi");
 	g_cameraRefs.pitch = XPLMFindDataRef("sim/flightmodel/position/theta");
 	g_cameraRefs.roll = XPLMFindDataRef("sim/flightmodel/position/phi");
+	g_cameraRefs.onGround = XPLMFindDataRef("sim/flightmodel/failures/onground_any");
+	g_cameraRefs.groundSpeed = XPLMFindDataRef("sim/flightmodel/position/groundspeed");
+	g_cameraRefs.heightAgl = XPLMFindDataRef("sim/flightmodel/position/y_agl");
+	g_cameraRefs.viewSize = XPLMFindDataRef("sim/aircraft/view/acf_size_z");
 	g_cameraRefs.initialized = true;
 }
 
-bool hasCameraDataRefs() {
+bool hasCameraPositionDataRefs() {
 	initializeCameraDataRefs();
-	return g_cameraRefs.localX && g_cameraRefs.localY && g_cameraRefs.localZ &&
-		g_cameraRefs.heading && g_cameraRefs.pitch && g_cameraRefs.roll;
+	return g_cameraRefs.localX && g_cameraRefs.localY && g_cameraRefs.localZ && g_cameraRefs.heading;
+}
+
+CameraPresets::Point aircraftCameraPosition() {
+	return {XPLMGetDatad(g_cameraRefs.localX), XPLMGetDatad(g_cameraRefs.localY),
+		XPLMGetDatad(g_cameraRefs.localZ)};
+}
+
+float cameraViewSizeHint() {
+	return g_cameraRefs.viewSize ? XPLMGetDataf(g_cameraRefs.viewSize) : 0.0f;
+}
+
+bool captureOperatorCamera() {
+	if (!hasCameraPositionDataRefs() || !g_cameraRefs.onGround || !g_cameraRefs.groundSpeed ||
+		!XPLMGetDatai(g_cameraRefs.onGround)) {
+		return false;
+	}
+
+	const auto aircraft = aircraftCameraPosition();
+	const float heading = XPLMGetDataf(g_cameraRefs.heading);
+	const float speed = XPLMGetDataf(g_cameraRefs.groundSpeed);
+	if (!CameraPresets::isFinite(aircraft) || !std::isfinite(heading) ||
+		!std::isfinite(speed) || std::abs(speed) > 0.5f) {
+		return false;
+	}
+
+	auto eye = CameraPresets::operatorPosition(aircraft, heading, cameraViewSizeHint());
+	XPLMProbeInfo_t terrain{};
+	terrain.structSize = sizeof(terrain);
+	bool foundGround = false;
+	if (const auto probe = XPLMCreateProbe(xplm_ProbeY)) {
+		foundGround = XPLMProbeTerrainXYZ(probe, static_cast<float>(eye.x), static_cast<float>(eye.y + 30.0),
+			static_cast<float>(eye.z), &terrain) == xplm_ProbeHitTerrain;
+		XPLMDestroyProbe(probe);
+	}
+	if (foundGround && std::isfinite(terrain.locationY)) {
+		eye.y = terrain.locationY;
+	}
+	else {
+		const float heightAgl = g_cameraRefs.heightAgl ? XPLMGetDataf(g_cameraRefs.heightAgl) : NAN;
+		if (!std::isfinite(heightAgl)) {
+			return false;
+		}
+		eye.y -= std::max(heightAgl, 0.0f);
+	}
+	eye.y += 1.7; // Operator eye height above the ground.
+
+	// Use a geographic anchor so scenery origin changes don't move the operator.
+	WorldCameraPoint point{};
+	XPLMLocalToWorld(eye.x, eye.y, eye.z, &point.latitude, &point.longitude, &point.altitude);
+	if (!std::isfinite(point.latitude) || !std::isfinite(point.longitude) || !std::isfinite(point.altitude)) {
+		return false;
+	}
+	g_operatorCameraPoint = point;
+	return true;
+}
+
+std::optional<CameraPresets::View> builtInCameraView(CameraPreset preset,
+	const CameraPresets::Point& aircraft, float heading) {
+	switch (preset) {
+	case CameraPreset::Operator: {
+		if (!g_operatorCameraPoint) {
+			return std::nullopt;
+		}
+		const auto& point = *g_operatorCameraPoint;
+		CameraPresets::Point eye{};
+		XPLMWorldToLocal(point.latitude, point.longitude, point.altitude, &eye.x, &eye.y, &eye.z);
+		if (!CameraPresets::isFinite(eye)) {
+			return std::nullopt;
+		}
+		return CameraPresets::lookAt(eye, aircraft, heading);
+	}
+	case CameraPreset::RearChase:
+		return CameraPresets::rearChase(aircraft, heading, cameraViewSizeHint());
+	case CameraPreset::TopChase:
+		return CameraPresets::topChase(aircraft, heading, cameraViewSizeHint());
+	}
+	return std::nullopt;
 }
 
 int customCameraCallback(XPLMCameraPosition_t* outCameraPosition, int inIsLosingControl, void*) {
@@ -274,20 +386,39 @@ int customCameraCallback(XPLMCameraPosition_t* outCameraPosition, int inIsLosing
 		return 0;
 	}
 
-	if (!outCameraPosition || g_activeCameraIndex < 0 || !hasCameraDataRefs()) {
+	if (!outCameraPosition || g_activeCameraIndex < 0 || !hasCameraPositionDataRefs()) {
 		return 0;
 	}
 
-	if (g_activeCameraIndex >= static_cast<int>(ConfigManager::cameraViews.size())) {
+	const auto aircraft = aircraftCameraPosition();
+	const float psi = XPLMGetDataf(g_cameraRefs.heading);
+	if (!CameraPresets::isFinite(aircraft) || !std::isfinite(psi)) {
 		g_activeCameraIndex = -1;
 		return 0;
 	}
 
+	if (const auto* preset = cameraPresetForIndex(g_activeCameraIndex)) {
+		const auto view = builtInCameraView(preset->preset, aircraft, psi);
+		if (!view) {
+			g_activeCameraIndex = -1;
+			return 0;
+		}
+		outCameraPosition->x = static_cast<float>(view->position.x);
+		outCameraPosition->y = static_cast<float>(view->position.y);
+		outCameraPosition->z = static_cast<float>(view->position.z);
+		outCameraPosition->pitch = view->pitch;
+		outCameraPosition->heading = view->heading;
+		outCameraPosition->roll = 0.0f;
+		outCameraPosition->zoom = 1.0f;
+		return 1;
+	}
+
+	if (g_activeCameraIndex >= static_cast<int>(ConfigManager::cameraViews.size()) ||
+		!g_cameraRefs.pitch || !g_cameraRefs.roll) {
+		g_activeCameraIndex = -1;
+		return 0;
+	}
 	const CameraViewConfig& view = ConfigManager::cameraViews[static_cast<size_t>(g_activeCameraIndex)];
-	const double aircraftX = XPLMGetDatad(g_cameraRefs.localX);
-	const double aircraftY = XPLMGetDatad(g_cameraRefs.localY);
-	const double aircraftZ = XPLMGetDatad(g_cameraRefs.localZ);
-	const float psi = XPLMGetDataf(g_cameraRefs.heading);
 	const float theta = XPLMGetDataf(g_cameraRefs.pitch);
 	const float phi = XPLMGetDataf(g_cameraRefs.roll);
 
@@ -301,9 +432,9 @@ int customCameraCallback(XPLMCameraPosition_t* outCameraPosition, int inIsLosing
 		addVec(scaleVec(forward, view.forwardOffsetM), scaleVec(right, view.rightOffsetM)),
 		scaleVec(up, view.upOffsetM));
 
-	outCameraPosition->x = static_cast<float>(aircraftX + offset.x);
-	outCameraPosition->y = static_cast<float>(aircraftY + offset.y);
-	outCameraPosition->z = static_cast<float>(aircraftZ + offset.z);
+	outCameraPosition->x = static_cast<float>(aircraft.x + offset.x);
+	outCameraPosition->y = static_cast<float>(aircraft.y + offset.y);
+	outCameraPosition->z = static_cast<float>(aircraft.z + offset.z);
 	outCameraPosition->pitch = cameraPitch;
 	outCameraPosition->heading = cameraHeading;
 	outCameraPosition->roll = cameraRoll;
@@ -312,25 +443,37 @@ int customCameraCallback(XPLMCameraPosition_t* outCameraPosition, int inIsLosing
 }
 
 void activateCustomCamera(int cameraIndex) {
-	if (cameraIndex < 0 || cameraIndex >= static_cast<int>(ConfigManager::cameraViews.size())) {
+	const auto* preset = cameraPresetForIndex(cameraIndex);
+	if (cameraIndex < 0 || (!preset && cameraIndex >= static_cast<int>(ConfigManager::cameraViews.size()))) {
 		releaseCustomCamera();
 		return;
 	}
 
-	if (!hasCameraDataRefs()) {
+	if (!hasCameraPositionDataRefs() || (!preset && (!g_cameraRefs.pitch || !g_cameraRefs.roll))) {
 		ConnectionManager::setLastMessage("Camera datarefs unavailable");
 		debugLog("Camera command failed because required X-Plane position datarefs are unavailable");
 		return;
 	}
 
-	const CameraViewConfig& view = ConfigManager::cameraViews[static_cast<size_t>(cameraIndex)];
+	if (preset && preset->preset == CameraPreset::Operator &&
+		!g_operatorCameraPoint && !captureOperatorCamera()) {
+		ConnectionManager::setLastMessage("Operator View needs a stationary ground position");
+		debugLog("Operator View unavailable until the aircraft is parked on the ground");
+		return;
+	}
+
+	const std::string label = preset ? preset->label : ConfigManager::cameraViews[static_cast<size_t>(cameraIndex)].label;
+	if (g_activeCameraIndex >= 0) {
+		XPLMDontControlCamera();
+		g_activeCameraIndex = -1;
+	}
 	if (g_externalViewCommand) {
 		XPLMCommandOnce(g_externalViewCommand);
 	}
 	g_activeCameraIndex = cameraIndex;
 	XPLMControlCamera(xplm_ControlCameraUntilViewChanges, customCameraCallback, nullptr);
-	ConnectionManager::setLastMessage(view.label + " camera active");
-	debugLog((std::string("Activated camera view: ") + view.label).c_str());
+	ConnectionManager::setLastMessage(label + " camera active");
+	debugLog((std::string("Activated camera view: ") + label).c_str());
 }
 
 void releaseCustomCamera() {
@@ -355,6 +498,12 @@ int cameraCommandHandler(XPLMCommandRef inCommand, XPLMCommandPhase inPhase, voi
 			return 1;
 		}
 	}
+	for (int i = 0; i < CAMERA_PRESET_COUNT; ++i) {
+		if (inCommand == cameraPresetCmds[i]) {
+			activateCustomCamera(MAX_CAMERA_COMMANDS + i);
+			return 1;
+		}
+	}
 
 	if (inCommand == releaseCameraCmd) {
 		releaseCustomCamera();
@@ -372,6 +521,10 @@ void registerCameraCommands() {
 		cameraViewCmds[i] = XPLMCreateCommand(commandName, commandDesc);
 		XPLMRegisterCommandHandler(cameraViewCmds[i], cameraCommandHandler, 1, nullptr);
 	}
+	for (int i = 0; i < CAMERA_PRESET_COUNT; ++i) {
+		cameraPresetCmds[i] = XPLMCreateCommand(cameraPresets[i].name, cameraPresets[i].label);
+		XPLMRegisterCommandHandler(cameraPresetCmds[i], cameraCommandHandler, 1, nullptr);
+	}
 	releaseCameraCmd = XPLMCreateCommand("px4xplane/camera/release", "Release px4xplane custom camera");
 	XPLMRegisterCommandHandler(releaseCameraCmd, cameraCommandHandler, 1, nullptr);
 }
@@ -381,6 +534,12 @@ void unregisterCameraCommands() {
 		if (cameraViewCmds[i]) {
 			XPLMUnregisterCommandHandler(cameraViewCmds[i], cameraCommandHandler, 1, nullptr);
 			cameraViewCmds[i] = nullptr;
+		}
+	}
+	for (auto& command : cameraPresetCmds) {
+		if (command) {
+			XPLMUnregisterCommandHandler(command, cameraCommandHandler, 1, nullptr);
+			command = nullptr;
 		}
 	}
 	if (releaseCameraCmd) {
@@ -743,16 +902,17 @@ void createCameraMenuItems() {
 		return;
 	}
 
-	if (ConfigManager::cameraViews.empty()) {
-		XPLMAppendMenuItem(cameraMenu, "No configured camera views", nullptr, 1);
+	for (size_t i = 0; i < ConfigManager::cameraViews.size() && i < static_cast<size_t>(MAX_CAMERA_COMMANDS); ++i) {
+		XPLMAppendMenuItemWithCommand(cameraMenu, ConfigManager::cameraViews[i].label.c_str(), cameraViewCmds[i]);
 	}
-	else {
-		for (size_t i = 0; i < ConfigManager::cameraViews.size() && i < static_cast<size_t>(MAX_CAMERA_COMMANDS); ++i) {
-			XPLMAppendMenuItemWithCommand(cameraMenu, ConfigManager::cameraViews[i].label.c_str(), cameraViewCmds[i]);
-		}
+	if (!ConfigManager::cameraViews.empty()) {
 		XPLMAppendMenuSeparator(cameraMenu);
-		XPLMAppendMenuItemWithCommand(cameraMenu, "Release px4xplane Camera", releaseCameraCmd);
 	}
+	for (int i = 0; i < CAMERA_PRESET_COUNT; ++i) {
+		XPLMAppendMenuItemWithCommand(cameraMenu, cameraPresets[i].label, cameraPresetCmds[i]);
+	}
+	XPLMAppendMenuSeparator(cameraMenu);
+	XPLMAppendMenuItemWithCommand(cameraMenu, "Release px4xplane Camera", releaseCameraCmd);
 }
 
 
@@ -788,6 +948,10 @@ void toggleEnable() {
 	}
 	else {
 		XPLMDebugString("px4xplane: Currently disconnected, attempting to set up server socket.\n");
+		const auto* camera = cameraPresetForIndex(g_activeCameraIndex);
+		if (!camera || camera->preset != CameraPreset::Operator) {
+			captureOperatorCamera();
+		}
 		resetFlightLoopTimers();
 		ConnectionManager::setupServerSocket();
 	}
@@ -877,7 +1041,8 @@ void updateMenuItems() {
 		return;
 	}
 
-	if (g_activeCameraIndex >= static_cast<int>(ConfigManager::cameraViews.size())) {
+	if (!cameraPresetForIndex(g_activeCameraIndex) &&
+		g_activeCameraIndex >= static_cast<int>(ConfigManager::cameraViews.size())) {
 		releaseCustomCamera();
 	}
 
@@ -1466,6 +1631,10 @@ void logBridgeDiagnostics(float currentSimTime, float callbackDt, int counter) {
 }
 
 float MyFlightLoopCallback(float inElapsedSinceLastCall, float inElapsedTimeSinceLastFlightLoop, int inCounter, void* inRefcon) {
+	if (!g_operatorCameraPoint) {
+		captureOperatorCamera();
+	}
+
 	// CRITICAL FIX (January 2025): Non-blocking connection polling with timeout
 	// Poll for incoming PX4 connection if socket is waiting
 	static float waitElapsedTime = 0.0f;
@@ -1749,13 +1918,20 @@ PLUGIN_API void XPluginDisable(void) {
 		ConnectionManager::disconnect();
 	}
 	releaseCustomCamera();
+	g_operatorCameraPoint.reset();
 	ConnectionStatusHUD::updateStatus(ConnectionStatusHUD::Status::DISCONNECTED);
 	updateMenuItems();
 	XPLMDebugString("px4xplane: Plugin disabled\n");
 }
 
 PLUGIN_API void XPluginReceiveMessage(XPLMPluginID inFromWho, int inMessage, void* inParam) {
-	(void)inFromWho;
-	(void)inMessage;
-	(void)inParam;
+	if (inFromWho != XPLM_PLUGIN_XPLANE) {
+		return;
+	}
+	const bool userPlaneChanged = (inMessage == XPLM_MSG_PLANE_LOADED ||
+		inMessage == XPLM_MSG_PLANE_UNLOADED) && inParam == nullptr;
+	if (userPlaneChanged || inMessage == XPLM_MSG_AIRPORT_LOADED) {
+		releaseCustomCamera();
+		g_operatorCameraPoint.reset();
+	}
 }

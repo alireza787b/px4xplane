@@ -140,6 +140,18 @@ PX4 actuator outputs are normalized floating-point setpoints, so px4xplane curre
 `cameraViews`
 : Plugin-owned camera presets available from `PX4 X-Plane > Camera Views` and X-Plane command bindings such as `px4xplane/camera/view_1`.
 
+The menu also has three built-in presets. They work with any airframe, even
+without `cameraViews` in its configuration:
+
+| View | Behaviour | X-Plane command |
+| --- | --- | --- |
+| Operator View | A fixed position at eye height beside the launch point. The camera pans to follow the aircraft without moving. Start with the aircraft parked so the plugin can capture the position. | `px4xplane/camera/operator` |
+| Chase Behind | Follows behind and above the aircraft with a level horizon. | `px4xplane/camera/chase_rear` |
+| Chase Above | Looks straight down and follows the aircraft from above. | `px4xplane/camera/chase_top` |
+
+Use **Release px4xplane Camera** or switch to a native X-Plane view to exit.
+Loading another aircraft or starting at another airport resets the operator position.
+
 `actuatorSmoothingTimeConstantSec`
 : Optional first-order smoothing between PX4 HIL actuator packets and X-Plane frames. Use small values such as `0.02` to `0.05` only for visibly stepped fixed-wing surfaces. Do not use smoothing to hide unstable tuning.
 
