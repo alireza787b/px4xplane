@@ -273,11 +273,16 @@ static int g_cameraMouseX = 0;
 static int g_cameraMouseY = 0;
 static float g_lastCameraTime = 0.0f;
 static CameraPresets::RearChaseTrack g_rearChaseTrack;
+static CameraViewControls::OrbitView g_chaseOrbit;
 static bool g_enteringCameraVR = false;
 
 const CameraPresetCommand* cameraPresetForIndex(int index) {
 	const int presetIndex = index - MAX_CAMERA_COMMANDS;
 	return presetIndex >= 0 && presetIndex < CAMERA_PRESET_COUNT ? &cameraPresets[presetIndex] : nullptr;
+}
+
+bool isChasePreset(CameraPreset preset) {
+	return preset == CameraPreset::RearChase || preset == CameraPreset::TopChase;
 }
 
 constexpr float degToRad(float degrees) {
@@ -350,6 +355,7 @@ void resetCameraState() {
 	g_lastCameraPose.reset();
 	g_cameraDragging = false;
 	g_rearChaseTrack.reset();
+	g_chaseOrbit = {};
 	g_lastCameraTime = XPLMGetElapsedTime();
 	for (auto& input : g_cameraInputs) {
 		input.state.clearMotion();
@@ -371,6 +377,10 @@ std::optional<Pose> manualCameraPose() {
 }
 
 void editCamera(const Motion& motion) {
+	if (const auto* preset = cameraPresetForIndex(g_activeCameraIndex); preset && isChasePreset(preset->preset)) {
+		g_chaseOrbit.move(motion);
+		return;
+	}
 	auto pose = g_manualCamera ? manualCameraPose() : g_lastCameraPose;
 	if (!pose) {
 		return;
@@ -629,7 +639,9 @@ int customCameraCallback(XPLMCameraPosition_t* outCameraPosition, int inIsLosing
 			resetCameraState();
 			return 0;
 		}
-		return renderCameraPose(*outCameraPosition, {view->position, view->heading, view->pitch, 0.0f, 1.0f});
+		const Pose pose{view->position, view->heading, view->pitch, 0.0f, 1.0f};
+		return renderCameraPose(*outCameraPosition,
+			isChasePreset(preset->preset) ? g_chaseOrbit.frame(pose, aircraft) : pose);
 	}
 
 	if (g_activeCameraIndex >= static_cast<int>(ConfigManager::cameraViews.size()) ||

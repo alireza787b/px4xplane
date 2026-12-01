@@ -153,11 +153,14 @@ without `cameraViews` in its configuration:
 | Chase Behind | Follows the smoothed direction of travel with a level horizon. Holds its direction when the aircraft is nearly stationary. | `px4xplane/camera/chase_rear` |
 | Chase Above | Follows the aircraft's position from directly above. North stays up on screen as the aircraft turns. | `px4xplane/camera/chase_top` |
 
-On the desktop, right-drag to look around, scroll to zoom, or use your X-Plane
-view bindings to move, rotate, and zoom. This also applies to configured FPV
-and custom presets. The first adjustment starts a free view at the current
-camera location; the preset stops tracking the aircraft. Select the preset
-again to resume tracking.
+On the desktop, right-drag or use the X-Plane view bindings to orbit the
+aircraft in **Chase Behind** and **Chase Above**. Scroll to move the camera
+closer or farther away. Both views keep following the aircraft after you let
+go. Reselect the preset to reset its framing.
+
+In **Operator View**, FPV and other configured views, the first manual
+adjustment starts a free view at the current camera location. Select the
+preset again to resume tracking.
 
 Use **Release px4xplane Camera** or switch to a native X-Plane view to exit.
 Loading another aircraft or starting at another airport resets the operator position.

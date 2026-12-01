@@ -66,6 +66,49 @@ struct Motion {
     double zoomStops = 0.0;
 };
 
+class OrbitView {
+public:
+    void move(const Motion& motion) {
+        if (_referenceDistance <= 0.0) {
+            return;
+        }
+        const double range = _referenceDistance * _rangeScale;
+        const double degreesPerMeter = 1.0 / (range * CameraPresets::RadiansPerDegree);
+        _azimuth = std::remainder(_azimuth + motion.yaw + motion.right * degreesPerMeter, 360.0);
+        if (motion.pitch != 0.0 || motion.up != 0.0) {
+            _pitch = std::clamp(_pitch.value_or(_referencePitch) + motion.pitch
+                - motion.up * degreesPerMeter, -90.0, 85.0);
+        }
+        if (motion.forward != 0.0 || motion.zoomStops != 0.0) {
+            _rangeScale = std::clamp((range - motion.forward) * std::exp2(-motion.zoomStops)
+                / _referenceDistance, 0.2, 12.0);
+        }
+    }
+
+    Pose frame(const Pose& preset, const CameraPresets::Point& focus) {
+        _referenceDistance = std::hypot(preset.position.x - focus.x, preset.position.y - focus.y,
+                                       preset.position.z - focus.z);
+        _referencePitch = preset.pitch;
+        if (_azimuth == 0.0 && !_pitch && _rangeScale == 1.0) {
+            return preset;
+        }
+        const float heading = CameraPresets::normalHeading(preset.heading + _azimuth);
+        const float pitch = static_cast<float>(_pitch.value_or(_referencePitch));
+        const double tilt = pitch * CameraPresets::RadiansPerDegree;
+        const double range = _referenceDistance * _rangeScale;
+        return {CameraPresets::offsetFrom(focus, heading, -range * std::cos(tilt), 0.0,
+                                         -range * std::sin(tilt)),
+                heading, pitch, preset.roll, preset.zoom};
+    }
+
+private:
+    double _referenceDistance = 0.0;
+    double _referencePitch = 0.0;
+    double _azimuth = 0.0;
+    std::optional<double> _pitch;
+    double _rangeScale = 1.0;
+};
+
 struct CommandLatch {
     bool consumed = false;
     bool held = false;

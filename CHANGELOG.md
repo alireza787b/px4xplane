@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-01
+
+### Added
+
+- Add Operator View and two chase presets. Both chase views orbit and zoom
+  without losing the aircraft. Chase Above starts north-up; Chase Behind
+  follows smoothed ground track.
+- Add an optional rigid camera mount for custom views, used by QuadTailsitter
+  Nose / FPV.
+
+### Changed
+
+- Use official PX4 `main` by default in the optional launcher. Use
+  `--experimental` to test the pending airframe defaults. The bootstrap command
+  is unchanged.
+- Update the airframe test guides and parameter references. The plugin does
+  not install or override PX4 airframe defaults.
+- Publish releases only after the Windows, Linux, and macOS packages are
+  uploaded and verified.
+
 ## [4.3.0-rc.6] - 2026-12-01
 
 ### Fixed

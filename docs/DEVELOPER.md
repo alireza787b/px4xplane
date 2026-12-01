@@ -1,6 +1,6 @@
 # Developer Guide
 
-Current stable package: `v4.2.1`. Source changes belong under `Unreleased`
+Current stable package: `v4.3.0`. Source changes belong under `Unreleased`
 until a separately approved version and release are prepared.
 
 Normal setup uses native official PX4 as described in the
@@ -134,6 +134,9 @@ a new live flight or full-envelope acceptance. Use the matching
 | Pull request to `master` | Cross-platform build and offline tests |
 | Manual dispatch of `build.yml` | On-demand CI build |
 | Push of a new `v*.*.*` tag | Release workflow and versioned platform ZIPs |
+
+The release workflow verifies all platform ZIPs and uploads them to a draft
+before publishing. A build or upload failure does not replace the latest release.
 
 Regular pushes to `master` do not create releases. Workflow definitions:
 [build.yml](https://github.com/alireza787b/px4xplane/blob/master/.github/workflows/build.yml) and

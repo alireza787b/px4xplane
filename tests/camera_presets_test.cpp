@@ -76,6 +76,37 @@ int main()
     using CameraViewControls::Motion;
     using CameraViewControls::Pose;
     using CameraViewControls::mountedPose;
+    using CameraViewControls::OrbitView;
+    const auto toPose = [](const View& view) {
+        return Pose{view.position, view.heading, view.pitch, 0.0f, 1.0f};
+    };
+    OrbitView rearOrbit;
+    expectPosition(rearOrbit.frame(toPose(rearNorth), launch).position, rearNorth.position);
+    Motion orbitInput;
+    orbitInput.yaw = 90.0;
+    orbitInput.zoomStops = 1.0;
+    rearOrbit.move(orbitInput);
+    const auto rearEdited = rearOrbit.frame(toPose(rearNorth), launch);
+    expectPosition(rearEdited.position, {90.0, 22.8, -50.0});
+    expectNear(rearEdited.heading, 90.0);
+    const auto rearFollow = rearOrbit.frame(toPose(rearEast), next);
+    expectPosition(rearFollow.position, {120.0, 32.8, -90.0});
+    expectNear(rearFollow.heading, 180.0);
+
+    OrbitView aboveOrbit;
+    expectPosition(aboveOrbit.frame(toPose(topAtLaunch), launch).position, topAtLaunch.position);
+    expectNear(aboveOrbit.frame(toPose(top), next).heading, 0.0);
+    orbitInput.pitch = 30.0;
+    aboveOrbit.move(orbitInput);
+    const auto aboveFollow = aboveOrbit.frame(toPose(top), next);
+    expectPosition(aboveFollow.position, {114.25, 30.0 + 11.5 * std::sqrt(0.75), -80.0});
+    expectNear(aboveFollow.heading, 90.0);
+    expectNear(aboveFollow.pitch, -60.0);
+    const auto aboveMoved = aboveOrbit.frame(toPose(topAtLaunch), launch);
+    expectPosition(aboveMoved.position, {94.25, 20.0 + 11.5 * std::sqrt(0.75), -50.0});
+    aboveOrbit = {};
+    expectPosition(aboveOrbit.frame(toPose(top), next).position, top.position);
+
     const auto fpvLevel = mountedPose({launch, 32.0f, -90.0f, -15.0f, 1.0f},
                                     0, 90, 0, 0.85f, 0, 0, .9f);
     expectNear(fpvLevel.heading, 17.0);
