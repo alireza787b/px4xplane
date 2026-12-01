@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   names without adding controller guards to normal launches.
 - Correct Cessna elevator mapping to drive both elevator halves, and refresh
   airframe cards, launcher instructions and the config-editor screenshot.
+- Record simulator validation coverage and remaining landing checks for the
+  five maintained airframes without changing their defaults.
 - Move build and release CI off the retired macOS 14 runner while retaining
   universal Intel/Apple Silicon output checks.
 - Consolidate launcher guidance and replace obsolete release-repair advice

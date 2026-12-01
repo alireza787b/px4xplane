@@ -72,6 +72,8 @@ List the canonical names with `px4xplane --list-airframes`:
 Select the same aircraft in X-Plane and the plugin. A target name or ID is not
 proof of model geometry or saved tuning. QuadTailsitter has one canonical
 profile; follow its [test card](QUADTAILSITTER_XPLANE12_TEST.md).
+See [airframe validation](airframe-validation.md) for what was flown and what
+still needs a test before promoting settings upstream.
 
 ## Existing Checkouts and Sync
 
