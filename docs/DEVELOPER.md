@@ -21,7 +21,7 @@ stashing, resetting or cleaning them.
 
 ## Developer Validation
 
-Plain `px4xplane` selects `--maintained`: the project repository
+Use `px4xplane --maintained` for the maintained baseline: the project repository
 `https://github.com/alireza787b/PX4-Autopilot-Me.git`, branch
 `px4xplane-airframes`. The integration baseline is upstream `0e0f3ce8a2` plus
 the project's five airframe files and a separate calibration-slot fix. The
@@ -37,8 +37,9 @@ automatically apply a stash to a different revision. Check nested repository
 work independently. A consented rebuild must target only SITL artifacts, not
 PX4's broad clean/distclean or ignored user files.
 
-`--official` selects bare upstream `PX4/PX4-Autopilot` `main`, without project
-airframe overlays or pending patches. Upstream's available targets and default
+`px4xplane` and `--official` select upstream `PX4/PX4-Autopilot` `main`, without
+project airframe overlays or pending patches. Use `--experimental` to test the
+current airframe draft. Upstream's available targets and default
 values can differ. Project reference changes do not establish upstream merge
 status. See [source modes](guided-launcher.md#source-modes) for selection and
 [checkout safety](guided-launcher.md#existing-checkouts-and-sync) for custom

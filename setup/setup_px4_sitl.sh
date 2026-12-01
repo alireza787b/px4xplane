@@ -78,6 +78,7 @@ OFFICIAL_PX4_REPO_URL="https://github.com/PX4/PX4-Autopilot.git"
 OFFICIAL_PX4_BRANCH="main"
 MAINTAINED_PX4_REPO_URL="https://github.com/alireza787b/PX4-Autopilot-Me.git"
 MAINTAINED_PX4_BRANCH="px4xplane-airframes"
+EXPERIMENTAL_PX4_BRANCH="tune/xplane-alia-ehang-defaults"
 DEFAULT_PX4_BRANCH="${PX4XPLANE_DEFAULT_PX4_BRANCH:-$MAINTAINED_PX4_BRANCH}"
 REPO_URL="${PX4XPLANE_PX4_REPO:-$MAINTAINED_PX4_REPO_URL}"
 BRANCH_NAME="${PX4XPLANE_PX4_BRANCH:-$DEFAULT_PX4_BRANCH}"
@@ -97,8 +98,9 @@ DEFAULT_FALLBACK_IP="127.0.0.1"
 SCRIPT_NAME="px4xplane_script.sh"
 COMMAND_NAME="px4xplane"
 PLATFORM_CHOICES=("xplane_ehang184" "xplane_alia250" "xplane_cessna172" "xplane_tb2" "xplane_qtailsitter")
+PLATFORM_LABELS=("Ehang 184" "Alia 250" "Cessna 172" "TB2" "QuadTailsitter")
 LAUNCHER_BASE_URL="${PX4XPLANE_LAUNCHER_BASE_URL:-}"
-LAUNCHER_VERSION="2026-12-01.1"
+LAUNCHER_VERSION="2026-12-01.2"
 LAUNCHER_API_VERSION=3
 
 # === MAVLink Router Configuration ===
@@ -139,7 +141,7 @@ RESET_CONFIG_MODE=false
 RESET_IP_MODE=false
 UNINSTALL_MODE=false
 RESTORE_OFFICIAL_MODE=false
-LAUNCH_MODE=maintained
+LAUNCH_MODE=official
 SELECTED_MODE=""
 TECS_DISABLED=false
 AIRFRAME=""
@@ -149,14 +151,15 @@ APPLY_TECS_ALT_FRAME_GUARD=false
 VERBOSE=false
 BUILD_PID=""
 BUILD_TAIL_PID=""
+BUILD_PROGRESS_ACTIVE=false
 MAVLINK_ROUTER_PID=""
 
 print_usage() {
     cat <<EOF
 Usage: $0 [options] [install_path]
 
-Normal use: no arguments, or --maintained (default; maintained X-Plane airframes).
-Official baseline: --official (actual PX4/PX4-Autopilot main; no pending patches).
+Normal use: no arguments, or --official (PX4/PX4-Autopilot main; no pending patches).
+Experimental airframes: --experimental (project fork; current airframe test branch).
 Developer validation: --validation (experimental TECS PR #27670 only).
 Custom repository/branch overrides require omitting explicit source modes.
 
@@ -164,7 +167,8 @@ Options:
   --airframe NAME Select one of the five canonical xplane_* airframes without a menu.
   --list-airframes
                   List supported targets and exit without setup or network actions.
-  --maintained    Use the maintained public PX4 fork (default).
+  --experimental  Test the project's latest experimental airframe defaults.
+  --maintained    Use the project's maintained public PX4 branch.
   --sync          Sync the clean selected PX4 checkout to the configured remote
                   revision and update submodules. Offer to stash ordinary local
                   file edits only with explicit confirmation. Never auto-pop.
@@ -296,6 +300,10 @@ while [[ $# -gt 0 ]]; do
             select_launch_mode maintained
             shift
             ;;
+        --experimental)
+            select_launch_mode experimental
+            shift
+            ;;
         --qgc-host)
             if [ -z "${2:-}" ] || [[ "$2" == --* ]]; then
                 echo "Missing value for --qgc-host"
@@ -417,9 +425,13 @@ if [ -n "$SELECTED_MODE" ] || [ "$RESTORE_OFFICIAL_MODE" = true ]; then
     case "$LAUNCH_MODE" in
         official|validation) REPO_URL="$OFFICIAL_PX4_REPO_URL"; BRANCH_NAME="$OFFICIAL_PX4_BRANCH" ;;
         maintained) REPO_URL="$MAINTAINED_PX4_REPO_URL"; BRANCH_NAME="$MAINTAINED_PX4_BRANCH" ;;
+        experimental) REPO_URL="$MAINTAINED_PX4_REPO_URL"; BRANCH_NAME="$EXPERIMENTAL_PX4_BRANCH" ;;
     esac
 elif [ "$PX4_REPO_EXPLICIT" = true ] || [ "$PX4_BRANCH_EXPLICIT" = true ] || [ -n "${PX4XPLANE_DEFAULT_PX4_BRANCH:-}" ]; then
     LAUNCH_MODE=custom
+else
+    REPO_URL="$OFFICIAL_PX4_REPO_URL"
+    BRANCH_NAME="$OFFICIAL_PX4_BRANCH"
 fi
 if [ "$LAUNCH_MODE" = validation ]; then
     if [ "$TECS_DISABLED" = true ]; then
@@ -450,13 +462,21 @@ if [ "$UPDATE_LAUNCHER" = true ] && [ "${PX4XPLANE_SKIP_LAUNCHER_UPDATE:-0}" = 1
 fi
 
 print_launcher_selection() {
-    if [ -t 1 ]; then
-        printf '%s\n' \
-            '##  # # # #   # # ##  #    #  # # ###' \
-            '# # # # # #   # # # # #   # # ### #' \
-            '##   #  ###    #  ##  #   ### ### ##' \
-            '#   # #   #   # # #   #   # # ### #' \
-            '#   # #   #   # # #   ### # # # # ###'
+    local columns=${COLUMNS:-}
+    if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ]; then
+        if [[ ! "$columns" =~ ^[1-9][0-9]{0,4}$ ]]; then
+            columns="$(tput cols 2>/dev/null)" || columns=80
+        fi
+        if [[ "$columns" =~ ^[1-9][0-9]{0,4}$ ]] && (( columns >= 60 )); then
+            [[ -n "${NO_COLOR:-}" ]] || printf '\033[1;36m'
+            printf '%s\n' \
+                ' ______  ___  _       __  ______  _        _    _   _ _____' \
+                '|  _ \ \/ / || |      \ \/ /  _ \| |      / \  | \ | | ____|' \
+                '| |_) \  /| || |_ _____\  /| |_) | |     / _ \ |  \| |  _|' \
+                '|  __//  \|__   _|_____/  \|  __/| |___ / ___ \| |\  | |___' \
+                '|_|  /_/\_\  |_|      /_/\_\_|   |_____/_/   \_\_| \_|_____|'
+            [[ -n "${NO_COLOR:-}" ]] || printf '\033[0m'
+        fi
     fi
     echo "PX4-XPlane launcher $LAUNCHER_VERSION (Beta/Developer Launcher)"
     if [ "$RESTORE_OFFICIAL_MODE" = true ]; then
@@ -611,9 +631,17 @@ setup_global_command() {
     refresh_global_command || return 1
     if command -v "$COMMAND_NAME" >/dev/null 2>&1; then return 0; fi
     local answer command_dir="$HOME/.local/bin"
-    echo "Install the px4xplane command for future sessions? [Y/n]"
-    read -t 10 -r answer || answer=""
-    if [[ -n "$answer" && ! "$answer" =~ ^[Yy]$ ]]; then return 0; fi
+    if [ -t 0 ]; then
+        while true; do
+            printf 'Install the px4xplane command for future sessions? [Y/n] '
+            if ! IFS= read -r answer; then printf '\n'; return 0; fi
+            case "${answer,,}" in
+                ""|y|yes) break ;;
+                n|no) return 0 ;;
+                *) printf 'Enter y to install or n to skip.\n' ;;
+            esac
+        done
+    fi
     mkdir -p "$command_dir" || return 1
     ln -sfn "$SCRIPT_PATH" "$command_dir/$COMMAND_NAME" || return 1
     case ":$PATH:" in
@@ -730,7 +758,6 @@ choose_px4_sim_ip() {
     local default_ip="$3"
     local saved_ip="$4"
     local saved_source="$5"
-    local prompt_text="$6"
     local input
     local candidate=""
     local candidate_source="auto"
@@ -775,9 +802,12 @@ choose_px4_sim_ip() {
 
     local address_label="X-Plane"
     [ "$environment" != "WSL host" ] || address_label="Windows"
-    echo "$address_label address [$preferred_ip]: Enter accepts; otherwise enter address."
-
-    read -t 15 -r input
+    printf '%s address [%s] (Enter to accept, a for auto): ' "$address_label" "$preferred_ip"
+    if ! IFS= read -r input; then
+        printf '\n'
+        [ ! -t 0 ] || return 1
+        input=""
+    fi
     input="$(normalize_ip_input "$input")"
 
     case "$input" in
@@ -1286,16 +1316,19 @@ build_sitl() {
     TERM=dumb NO_COLOR=1 CLICOLOR=0 CLICOLOR_FORCE=0 FORCE_COLOR=0 \
         setsid make -j2 px4_sitl_default > "$BUILD_LOG" 2>&1 &
     BUILD_PID=$!
+    local started_at=$SECONDS
     if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] && [ "${VERBOSE:-false}" = false ]; then
-        local frames='|/-\\' tick=0
+        local frames='|/-\' tick=0
+        BUILD_PROGRESS_ACTIVE=true
         while kill -0 "$BUILD_PID" 2>/dev/null; do
-            printf '\r[%s] Building PX4; details are in the build log.' "${frames:tick%4:1}"
-            sleep 0.15
+            printf '\r[%s] Building PX4 SITL  %ds' "${frames:tick%4:1}" "$((SECONDS - started_at))"
+            sleep 0.2
             tick=$((tick + 1))
         done
         if wait "$BUILD_PID"; then build_status=0; else build_status=$?; fi
         BUILD_PID=""
-        printf '\r%-72s\n' "Build finished."
+        printf '\r\033[K'
+        BUILD_PROGRESS_ACTIVE=false
     else
         tail --pid="$BUILD_PID" -n +1 -f -s 0.1 "$BUILD_LOG" &
         BUILD_TAIL_PID=$!
@@ -1310,6 +1343,7 @@ build_sitl() {
         info "Inspect $BUILD_LOG. For dependency problems run px4xplane --repair; otherwise resolve the reported build error and re-run."
         return 1
     fi
+    success "PX4 SITL build complete ($((SECONDS - started_at))s)."
 }
 
 build_with_recovery() {
@@ -1343,6 +1377,7 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 update_launcher_script_if_needed
 ensure_sitl_runner || exit 1
+print_launcher_selection
 setup_global_command || exit 1
 if ! command -v pgrep >/dev/null 2>&1; then
     warning "Process checks require pgrep. Install procps before running setup."
@@ -1352,6 +1387,9 @@ require_no_running_px4 || exit 1
 
 # === Trap for Cleanup ===
 cleanup() {
+    if [ "${BUILD_PROGRESS_ACTIVE:-false}" = true ]; then
+        printf '\r\033[K'
+    fi
     if [ -n "${BUILD_PID:-}" ]; then
         kill -TERM -- "-$BUILD_PID" 2>/dev/null || kill -TERM "$BUILD_PID" 2>/dev/null || true
         local attempt
@@ -1380,34 +1418,11 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 if [ "$RESTORE_OFFICIAL_MODE" = true ]; then
-    print_launcher_selection
     restore_px4_repo_to_official
     exit $?
 fi
 
-# === Introductory Information ===
-print_launcher_selection
-echo ""
-echo "Requirements:"
-echo "  - X-Plane 11 or 12"
-echo "  - px4xplane bridge plugin (download from releases)"
-echo "  - Ubuntu/Debian Linux (or WSL on Windows)"
-echo ""
-highlight "Press Enter to continue (auto-continue in 10 seconds)..."
-read -t 10 -r
-
-# === Prerequisites Check ===
-progress "Checking for required tools..."
-if ! command -v git &> /dev/null; then
-    warning "Git is not installed. Please install Git and run the script again."
-    echo "  Ubuntu/Debian: sudo apt-get install git"
-    exit 1
-fi
-success "Git found."
-if ! command -v python3 >/dev/null 2>&1; then
-    warning "Python 3 is required. Install it with: sudo apt-get install python3"
-    exit 1
-fi
+highlight "PX4 source"
 # === Simplified Process for Subsequent Runs ===
 if [ -e "$CLONE_PATH/.git" ] && [ "$REPAIR_MODE" = false ]; then
     info "Detected existing installation at: $CLONE_PATH"
@@ -1439,7 +1454,6 @@ if [ -e "$CLONE_PATH/.git" ] && [ "$REPAIR_MODE" = false ]; then
     fi
 
     ensure_sitl_dependencies || exit 1
-    highlight "Proceeding to build selection..."
 else
     # === Full Repair Mode (If Flag is Set or Configured) ===
     if [ "$REPAIR_MODE" = true ]; then
@@ -1477,13 +1491,6 @@ info "Build cache and saved tuning are preserved; no automatic clean/distclean."
 # Detect environment and configure IP address for X-Plane connection
 if grep -qEi "(Microsoft|WSL)" /proc/version &> /dev/null; then
     # WSL Environment: X-Plane runs on Windows, PX4 on WSL
-    highlight "WSL Environment Detected"
-    echo "For X-Plane integration, PX4 needs to know your Windows IP address."
-    echo "On Windows:"
-    echo "  1. Load the matching aircraft in X-Plane."
-    echo "  2. Select its px4xplane mapping and Connect to SITL."
-    echo "  3. Open QGC; if blocked, allow TCP 4560 for X-Plane and UDP 14550 for QGC."
-    echo ""
 
     # Try to auto-detect the Windows IP from WSL
     WSL_NETWORKING_MODE="$(detect_wsl_networking_mode)"
@@ -1498,15 +1505,12 @@ if grep -qEi "(Microsoft|WSL)" /proc/version &> /dev/null; then
         info "NAT/compatible networking uses the current Windows host gateway from the WSL route table."
     fi
     echo ""
-    highlight "PX4/X-Plane network target"
-    choose_px4_sim_ip "WSL host" "$AUTO_DETECTED_IP" "$AUTO_DETECTED_IP" "$SAVED_IP" "$SAVED_IP_SOURCE" "Choose the Windows host IPv4 address for X-Plane."
+    highlight "Network | WSL"
+    choose_px4_sim_ip "WSL host" "$AUTO_DETECTED_IP" "$AUTO_DETECTED_IP" "$SAVED_IP" "$SAVED_IP_SOURCE" || exit 1
     PX4_SIM_HOSTNAME="$CHOSEN_PX4_SIM_IP"
     info "Using PX4_SIM_HOSTNAME: $PX4_SIM_HOSTNAME"
 else
     # Native Linux: Both X-Plane and PX4 run on the same machine
-    highlight "Native Linux Environment Detected"
-    echo "Running both X-Plane and PX4 SITL on the same Linux machine."
-    echo ""
 
     # Check if user had previous configuration
     SAVED_IP="$(last_config_value PX4_SIM_HOSTNAME)"
@@ -1520,8 +1524,8 @@ else
     echo ""
     echo "   If X-Plane runs on a different machine, enter that machine's IP address."
     echo ""
-    highlight "PX4/X-Plane network target"
-    choose_px4_sim_ip "native Linux" "$AUTO_DETECTED_IP" "$DEFAULT_FALLBACK_IP" "$SAVED_IP" "$SAVED_IP_SOURCE" "Choose the X-Plane host IPv4 address."
+    highlight "Network | Native Linux"
+    choose_px4_sim_ip "native Linux" "$AUTO_DETECTED_IP" "$DEFAULT_FALLBACK_IP" "$SAVED_IP" "$SAVED_IP_SOURCE" || exit 1
     PX4_SIM_HOSTNAME="$CHOSEN_PX4_SIM_IP"
     info "Using PX4_SIM_HOSTNAME: $PX4_SIM_HOSTNAME"
 fi
@@ -1587,9 +1591,9 @@ fi
 # === Platform Selection and Build ===
 PLATFORM="$AIRFRAME"
 if [ -z "$PLATFORM" ]; then
-    highlight "Platform Selection"
-    echo "Select the X-Plane airframe to build and launch:"
-    select AIRFRAME_LABEL in "Ehang 184" "Alia 250" "Cessna 172" "TB2" "QuadTailsitter" "Exit"; do
+    highlight "Airframe"
+    PS3="Select an airframe or Exit: "
+    select AIRFRAME_LABEL in "${PLATFORM_LABELS[@]}" "Exit"; do
         if [[ "$AIRFRAME_LABEL" == "Exit" ]]; then
             info "Exiting without building..."
             exit 0
@@ -1597,16 +1601,16 @@ if [ -z "$PLATFORM" ]; then
             PLATFORM="${PLATFORM_CHOICES[$((REPLY - 1))]}"
             break
         fi
-        warning "Invalid selection. Please choose a valid platform or 'Exit'."
+        warning "Enter a number shown in the menu."
     done
 fi
 if [ -n "$PLATFORM" ]; then
-        highlight "Building: $PLATFORM"
+        highlight "Build and launch | $PLATFORM"
         require_no_running_px4 || exit 1
         LAST_PLATFORM="$PLATFORM"
         info "PX4 target: $PLATFORM (SYS_AUTOSTART=$(sys_autostart_for_platform "$PLATFORM"))"
         info "Airframe file: $(airframe_file_for_platform "$PLATFORM")"
-        warning "Confirm X-Plane is loaded with the matching aircraft/config before arming."
+        info "In X-Plane, load the matching aircraft and select Plugins > PX4 X-Plane > Airframes, then Connect to SITL."
 
         cd "$CLONE_PATH" || exit
         report_no_sync_airframe "$PLATFORM"

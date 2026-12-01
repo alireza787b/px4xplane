@@ -12,17 +12,17 @@ not just the selected menu label.
 2. Start the beta/developer launcher:
 
    ```bash
-   px4xplane --airframe xplane_ehang184
+   px4xplane --maintained --airframe xplane_ehang184
    ```
 
 3. Select **Connect to SITL** when PX4 is waiting. Confirm QGC receives
    telemetry, the estimator is ready, and `SYS_AUTOSTART=5010`.
 
-The beta/developer launcher uses the maintained `PX4-Autopilot-Me` fork, branch
+`--maintained` selects the `PX4-Autopilot-Me` fork, branch
 `px4xplane-airframes`. To adopt changed defaults explicitly, use:
 
 ```bash
-px4xplane --airframe xplane_ehang184 --reset-params
+px4xplane --maintained --airframe xplane_ehang184 --reset-params
 ```
 
 Ordinary launches preserve saved tuning. See the

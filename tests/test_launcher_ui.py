@@ -43,9 +43,9 @@ sys.exit(int(os.environ.get('BUILD_RESULT', '0')))
         make.chmod(0o755)
         self.env = {**os.environ, 'HOME': str(self.root), 'XDG_STATE_HOME': str(self.root / 'state'),
                     'PATH': str(commands) + ':/usr/bin:/bin', 'TERM': 'xterm',
-                    'BUILD_WAIT': '0.25', 'BUILD_RESULT': '0'}
+                    'BUILD_WAIT': '0.25', 'BUILD_RESULT': '0', 'COLUMNS': '80', 'NO_COLOR': ''}
         self.script = ('BUILD_PID=""\nMAVLINK_ROUTER_PID=""\n' +
-                       ''.join(function(name) for name in ('highlight', 'info', 'warning',
+                       ''.join(function(name) for name in ('highlight', 'info', 'warning', 'success',
                                                           'build_sitl', 'cleanup')) +
                        "trap cleanup EXIT\ntrap 'exit 130' INT\ntrap 'exit 143' TERM\nbuild_sitl\n")
 
@@ -90,7 +90,8 @@ sys.exit(int(os.environ.get('BUILD_RESULT', '0')))
     def test_terminal_progress_keeps_build_details_in_plain_log(self):
         code, output = self.run_terminal(VERBOSE='false')
         self.assertEqual(code, 0, output)
-        self.assertIn('[|] Building PX4', output)
+        self.assertRegex(output, r'\[\|\] Building PX4 SITL +\d+s')
+        self.assertIn('PX4 SITL build complete', output)
         self.assertNotIn('FULL_BUILD_DETAIL', output)
         log = (self.root / 'state/px4xplane/build/latest.log').read_text()
         self.assertIn('FULL_BUILD_DETAIL', log)
@@ -100,12 +101,19 @@ sys.exit(int(os.environ.get('BUILD_RESULT', '0')))
         self.script = function('print_launcher_selection') + 'print_launcher_selection\n'
         code, terminal = self.run_terminal(LAUNCHER_VERSION='test', LAUNCH_MODE='custom')
         self.assertEqual(code, 0, terminal)
-        self.assertIn('##  # # # #   # # ##', terminal)
+        self.assertIn('______  ___  _', terminal)
         self.assertIn('PX4-XPlane launcher test (Beta/Developer Launcher)', terminal)
         result = subprocess.run(['/bin/bash', '-c', self.script], env=self.env,
                                 capture_output=True, text=True, timeout=5, check=True)
-        self.assertNotIn('##  # #', result.stdout)
+        self.assertNotIn('______  ___  _', result.stdout)
         self.assertIn('PX4-XPlane launcher', result.stdout)
+        for extra in ({'COLUMNS': '48'}, {'TERM': 'dumb'}):
+            _, terminal = self.run_terminal(**extra)
+            self.assertNotIn('______  ___  _', terminal)
+            self.assertIn('PX4-XPlane launcher', terminal)
+        _, terminal = self.run_terminal(NO_COLOR='1')
+        self.assertIn('______  ___  _', terminal)
+        self.assertNotIn('\x1b', terminal)
 
     def test_verbose_dumb_and_nonterminal_show_full_output(self):
         for extra in ({'VERBOSE': 'true'}, {'TERM': 'dumb'}):
@@ -124,6 +132,7 @@ sys.exit(int(os.environ.get('BUILD_RESULT', '0')))
         self.assertEqual(code, 1, output)
         self.assertIn('FULL_BUILD_DETAIL', output)
         self.assertIn('No PX4 launch performed', output)
+        self.assertNotIn('PX4 SITL build complete', output)
 
     def cancel_build(self, terminal, interrupt, ignore_term=False):
         pid_file = self.root / 'pids.json'

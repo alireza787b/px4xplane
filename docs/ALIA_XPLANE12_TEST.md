@@ -11,18 +11,18 @@ ailerons, elevator and rudder. The handling reference used a loaded mass of
 2. Start the beta/developer launcher:
 
    ```bash
-   px4xplane --airframe xplane_alia250
+   px4xplane --maintained --airframe xplane_alia250
    ```
 
 3. Select **Connect to SITL** when PX4 is waiting. Confirm QGC receives
    telemetry, the estimator is ready, and `SYS_AUTOSTART=5020`.
 
-The beta/developer launcher uses the maintained `PX4-Autopilot-Me` fork, branch
+`--maintained` selects the `PX4-Autopilot-Me` fork, branch
 `px4xplane-airframes`. On first adoption of changed defaults, explicitly reload
 only this airframe's saved parameters:
 
 ```bash
-px4xplane --airframe xplane_alia250 --reset-params
+px4xplane --maintained --airframe xplane_alia250 --reset-params
 ```
 
 Ordinary launches preserve saved tuning. See the

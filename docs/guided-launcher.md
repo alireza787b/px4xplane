@@ -1,9 +1,9 @@
 # Beta / Developer Launcher
 
 The optional `px4xplane` launcher prepares PX4, selects an airframe and starts
-SITL on Ubuntu/Debian, including WSL on Windows. It tests the project's latest
-airframe settings and supports custom development sources. Normal use follows
-the native official PX4 [Quick Start](../README.md#quick-start).
+SITL on Ubuntu/Debian, including WSL on Windows. It uses official PX4 by default
+and supports experimental and custom sources. You can also use the native
+official PX4 [Quick Start](../README.md#quick-start) without this launcher.
 Install X-Plane, its plugin and the matching aircraft before using either path.
 
 ## Install and Run
@@ -14,7 +14,7 @@ Run the setup helper in your Ubuntu/Debian or WSL shell:
 (base=https://raw.githubusercontent.com/alireza787b/px4xplane/master/setup; tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT && curl -fsSL "$base/setup_px4_sitl.sh" -o "$tmp" && PX4XPLANE_LAUNCHER_BASE_URL="$base" bash "$tmp")
 ```
 
-Accept command installation, then use this for later sessions:
+Accept command installation, open a new terminal, then use this for later sessions:
 
 ```bash
 px4xplane
@@ -36,13 +36,14 @@ also run `px4xplane --update-launcher` to update just the launcher, then start
 
 | Mode | PX4 source | Airframe defaults |
 | --- | --- | --- |
-| `--maintained` (default) | Project fork, branch `px4xplane-airframes` | Current project airframe files on an upstream PX4 base |
-| `--official` | Bare `PX4/PX4-Autopilot` `main` | Only the defaults present upstream at the selected revision |
+| `px4xplane` or `--official` | Official `PX4/PX4-Autopilot` `main` | Only the defaults already upstream |
+| `--experimental` | Project fork, current experimental airframe branch | Includes the [draft airframe update](https://github.com/PX4/PX4-Autopilot/pull/30102) while it is under test |
+| `--maintained` | Project fork, branch `px4xplane-airframes` | Project's maintained defaults |
 
 The maintained repository is
 `https://github.com/alireza787b/PX4-Autopilot-Me.git`. Normal operation needs no
 PR stack or additional profile runner. Maintained airframe updates are not a
-claim that the same values have merged upstream. `--official` does not apply
+claim that the same values have merged upstream. Plain `px4xplane` does not apply
 project airframe files or pending patches; it is an explicit upstream comparison.
 
 The launcher reports the selected repository, revision and airframe file.
@@ -113,8 +114,9 @@ once. Saved per-airframe tuning and ULogs remain outside that build target.
 The launcher does not run broad `make clean`, `distclean` or submodule clean
 commands, which can affect other builds and ignored files.
 
-Use `--verbose` for detailed output. Interactive progress is not a percentage
-estimate; logs retain the actual build output.
+The interactive build shows elapsed time, not a percentage estimate. Use
+`--verbose` for full build output. The build log retains the complete output
+in either mode.
 
 ## Advanced Source Options
 

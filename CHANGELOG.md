@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Start the launcher on official PX4 `main` by default. Use `--experimental`
+  for the pending airframe update or `--maintained` for the existing project branch.
+- Show an ASCII wordmark, clearer setup prompts, and elapsed build time in an
+  interactive terminal; retain full build logs.
+
 ## [4.3.0-rc.2] - 2026-12-01
 
 ### Added
