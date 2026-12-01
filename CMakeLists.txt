@@ -8,7 +8,8 @@
 #==============================================================================
 
 cmake_minimum_required(VERSION 3.15)
-project(px4xplane VERSION 4.2.1 LANGUAGES CXX)
+project(px4xplane VERSION 4.3.0 LANGUAGES CXX)
+set(PX4XPLANE_DISPLAY_VERSION "${PROJECT_VERSION}-rc.1")
 
 # C++ Standard
 set(CMAKE_CXX_STANDARD 17)
@@ -646,7 +647,7 @@ if(PX4XPLANE_BUILD_TESTS)
         )
     endif()
 endif()
-message(STATUS "px4xplane v${PROJECT_VERSION} - Cross-Platform Build")
+message(STATUS "px4xplane v${PX4XPLANE_DISPLAY_VERSION} - Cross-Platform Build")
 message(STATUS "==========================================================")
 message(STATUS "Platform:        ${PLUGIN_PLATFORM}")
 message(STATUS "Compiler:        ${CMAKE_CXX_COMPILER_ID}")

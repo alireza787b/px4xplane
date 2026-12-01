@@ -135,6 +135,12 @@ Do not select a checkout reserved for a pinned comparison unless you intend
 to change its checked-out source. Preserving branch pointers does not keep
 the worktree on its previous revision.
 
+For a release-candidate launcher, use the candidate tag instead of `master`
+in the setup URL. To test a PX4 draft, pass its repository and branch.
+Leave `--airframe` unset for the aircraft menu and choose the backed-up reset
+option when asked if the test is meant to use the draft defaults.
+No evidence uploader or TruthCapture is required for this workflow.
+
 ## Saved Parameters
 
 State is grouped by checkout/source and airframe under

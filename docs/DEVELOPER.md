@@ -1,6 +1,6 @@
 # Developer Guide
 
-Current published package: `v4.2.1`. Source changes belong under `Unreleased`
+Current stable package: `v4.2.1`. Source changes belong under `Unreleased`
 until a separately approved version and release are prepared.
 
 Normal setup uses native official PX4 as described in the
@@ -148,8 +148,8 @@ investigate a failed build or packaging step.
 ## Versioning and Releases
 
 Use semantic versioning: patch for compatible fixes, minor for compatible
-features, major for breaking changes. Until a new release is approved, keep
-`4.2.1` current and put changes under `Unreleased`.
+features, major for breaking changes. Use a pre-release tag such as
+`v4.3.0-rc.1` for packages that are still undergoing SITL flight checks.
 
 For a separately approved future release:
 

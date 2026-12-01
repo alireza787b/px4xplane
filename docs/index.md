@@ -8,7 +8,7 @@
 - [Config Editor](config-editor.html)
 - [Config Schema](developer/config-schema.md)
 
-The current published package is `v4.2.1`. Normal setup uses native official
+The stable package is `v4.2.1`. Normal setup uses native official
 PX4 targets as described in the README. The optional beta launcher uses the
 project's maintained branch for the latest airframe settings. Its `--official`
 mode selects bare upstream without those project updates. See
@@ -78,8 +78,8 @@ for the optional, explicitly enabled MAVLink Router path.
 - Plugin missing: confirm the complete `px4xplane` folder is under X-Plane's
   `Resources/plugins`, then check X-Plane `Log.txt` for load errors.
 - High accelerometer bias or unstable stationary velocity: close X-Plane,
-  replace the complete plugin folder and confirm `Log.txt` reports `v4.2.1`
-  and `FLOW:actuator_feedback`. Do not raise `EKF2_ABL_LIM` or calibrate PX4
+  replace the complete plugin folder and confirm `Log.txt` reports the
+  installed version and `FLOW:actuator_feedback`. Do not raise `EKF2_ABL_LIM` or calibrate PX4
   level to mask a timing fault. Inspect saved parameters before any explicit
   backed-up reset.
 - Actuator-feedback or sensor-queue fault: confirm the selected PX4 source,

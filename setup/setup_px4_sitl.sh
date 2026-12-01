@@ -98,7 +98,7 @@ SCRIPT_NAME="px4xplane_script.sh"
 COMMAND_NAME="px4xplane"
 PLATFORM_CHOICES=("xplane_ehang184" "xplane_alia250" "xplane_cessna172" "xplane_tb2" "xplane_qtailsitter")
 LAUNCHER_BASE_URL="${PX4XPLANE_LAUNCHER_BASE_URL:-}"
-LAUNCHER_VERSION="2026-11-21.3"
+LAUNCHER_VERSION="2026-12-01.1"
 LAUNCHER_API_VERSION=3
 
 # === MAVLink Router Configuration ===
@@ -451,8 +451,12 @@ fi
 
 print_launcher_selection() {
     if [ -t 1 ]; then
-        printf '%s\n' '+--------------------------------+' \
-            '| PX4 x X-PLANE                  |' '+--------------------------------+'
+        printf '%s\n' \
+            '##  # # # #   # # ##  #    #  # # ###' \
+            '# # # # # #   # # # # #   # # ### #' \
+            '##   #  ###    #  ##  #   ### ### ##' \
+            '#   # #   #   # # #   #   # # ### #' \
+            '#   # #   #   # # #   ### # # # # ###'
     fi
     echo "PX4-XPlane launcher $LAUNCHER_VERSION (Beta/Developer Launcher)"
     if [ "$RESTORE_OFFICIAL_MODE" = true ]; then

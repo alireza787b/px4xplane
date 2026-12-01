@@ -96,6 +96,17 @@ sys.exit(int(os.environ.get('BUILD_RESULT', '0')))
         self.assertIn('FULL_BUILD_DETAIL', log)
         self.assertNotIn('\x1b', log)
 
+    def test_launcher_wordmark_is_terminal_only(self):
+        self.script = function('print_launcher_selection') + 'print_launcher_selection\n'
+        code, terminal = self.run_terminal(LAUNCHER_VERSION='test', LAUNCH_MODE='custom')
+        self.assertEqual(code, 0, terminal)
+        self.assertIn('##  # # # #   # # ##', terminal)
+        self.assertIn('PX4-XPlane launcher test (Beta/Developer Launcher)', terminal)
+        result = subprocess.run(['/bin/bash', '-c', self.script], env=self.env,
+                                capture_output=True, text=True, timeout=5, check=True)
+        self.assertNotIn('##  # #', result.stdout)
+        self.assertIn('PX4-XPlane launcher', result.stdout)
+
     def test_verbose_dumb_and_nonterminal_show_full_output(self):
         for extra in ({'VERBOSE': 'true'}, {'TERM': 'dumb'}):
             code, output = self.run_terminal(**extra)

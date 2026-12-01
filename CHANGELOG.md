@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0-rc.1] - 2026-12-01
+
+Release candidate for testing the updated X-Plane SITL defaults. The stable
+release is still `v4.2.1`.
+
 ### Fixed
 
 - Respect Git ignore rules when checking embedded repositories before sync;
@@ -27,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recovery stashes, and check existing installations for missing dependencies.
 - Add friendly aircraft selection, terminal build progress and `--verbose`,
   with a single consented targeted-SITL clean retry after build failure.
+- Show the px4xplane ASCII wordmark in interactive terminals only.
 - Make guided setup use the maintained X-Plane airframe branch by default;
   retain bare official PX4 and explicit developer validation as separate modes.
 - Add direct airframe selection, a side-effect-free airframe list and explicit
@@ -50,10 +56,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Consolidate launcher guidance and replace obsolete release-repair advice
   with immutable published tags and new-version corrections.
 
-The current package remains `4.2.1`; no new tag, release or live-flight
-acceptance is claimed here. The
-[upstream defaults update](https://github.com/PX4/PX4-Autopilot/pull/30102)
-remains a draft.
+The [PX4 defaults update](https://github.com/PX4/PX4-Autopilot/pull/30102)
+remains a draft. See [airframe validation](docs/airframe-validation.md) for
+what was flown and what still needs a check.
 
 ## [4.2.1] - 2026-08-15
 

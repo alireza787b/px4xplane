@@ -13,8 +13,10 @@ PX4-XPlane connects PX4 SITL to X-Plane. It sends PX4 actuator commands to
 writable X-Plane datarefs and returns simulated IMU, GPS, barometer,
 magnetometer, airspeed, and ground-truth data.
 
-The current package is `v4.2.1` with Windows, Linux, and macOS builds. The five
-airframe mappings are Cessna 172, TB2, Ehang 184, Alia 250 and QuadTailsitter.
+The stable package is `v4.2.1` with Windows, Linux, and macOS builds.
+[v4.3.0-rc.1](https://github.com/alireza787b/px4xplane/releases/tag/v4.3.0-rc.1)
+is for testing the airframe update.
+The five airframe mappings are Cessna 172, TB2, Ehang 184, Alia 250 and QuadTailsitter.
 
 ## Latest Video
 
@@ -37,9 +39,8 @@ project video archive and playlist; future videos will be added there.
    [Releases](https://github.com/alireza787b/px4xplane/releases). Close X-Plane,
    back up custom configs, and replace the complete `px4xplane` plugin folder
    under `Resources/plugins`. Do not merge old and new package files.
-   For changes still marked [Unreleased](CHANGELOG.md#unreleased), install a
-   [source build](docs/BUILD.md) instead; an older release ZIP does not contain
-   the updated configuration.
+   Use the stable package for normal setup. For an unpublished change, build
+   the matching [source revision](docs/BUILD.md).
 
 4. Install the matching X-Plane aircraft and open it. Select its mapping under
    `Plugins > PX4 X-Plane > Airframes`, then choose `Connect to SITL`.
