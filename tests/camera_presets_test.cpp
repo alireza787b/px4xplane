@@ -35,6 +35,20 @@ int main()
     expectPosition(rearEast.position, {100.0, 35.6, -80.0});
     expectNear(rearEast.heading, 90.0);
 
+    RearChaseTrack chaseTrack;
+    expectNear(chaseTrack.update(355.0f, 0.0, 0.0, 0.02), 355.0);
+    expectNear(chaseTrack.update(75.0f, 0.2, 0.5, 0.02), 355.0);
+    const auto turnNorth = chaseTrack.update(75.0f, 0.0, -20.0, 0.1);
+    assert(turnNorth > 355.0f && turnNorth < 360.0f);
+    float track = turnNorth;
+    for (int i = 0; i < 80; ++i) {
+        track = chaseTrack.update(75.0f, 20.0, 0.0, 0.1);
+    }
+    assert(std::fabs(track - 90.0f) < 0.01f);
+    expectNear(chaseTrack.update(290.0f, 0.0, 0.0, 0.1), track);
+    chaseTrack.reset();
+    expectNear(chaseTrack.update(270.0f, -20.0, 0.0, 0.02), 270.0);
+
     const auto top = topChase(next, 10.0f);
     const auto topAtLaunch = topChase(launch, 10.0f);
     expectPosition(top.position, {120.0, 53.0, -80.0});

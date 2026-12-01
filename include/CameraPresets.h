@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace CameraPresets {
 
@@ -65,6 +66,32 @@ inline View rearChase(const Point& aircraft, float heading, float viewSizeHint) 
     const double distance = chaseDistance(viewSizeHint);
     return lookAt(offsetFrom(aircraft, heading, -distance, 0.0, 0.28 * distance), aircraft, heading);
 }
+
+class RearChaseTrack {
+public:
+    float update(float heading, double eastSpeed, double southSpeed, double seconds) {
+        const bool moving = std::isfinite(eastSpeed) && std::isfinite(southSpeed)
+            && std::hypot(eastSpeed, southSpeed) >= 3.0;
+        const float target = moving
+            ? normalHeading(std::atan2(eastSpeed, -southSpeed) / RadiansPerDegree)
+            : _heading.value_or(normalHeading(heading));
+        if (!_heading) {
+            _heading = target;
+        } else {
+            const double error = std::remainder(static_cast<double>(target) - *_heading, 360.0);
+            const double dt = std::clamp(seconds, 0.0, 0.1);
+            // Follow course changes without copying yaw jitter or whipping around during reversals.
+            const double maxStep = 45.0 * dt;
+            _heading = normalHeading(*_heading + std::clamp(error * -std::expm1(-dt / 0.65), -maxStep, maxStep));
+        }
+        return *_heading;
+    }
+
+    void reset() { _heading.reset(); }
+
+private:
+    std::optional<float> _heading;
+};
 
 inline View topChase(const Point& aircraft, float viewSizeHint) {
     const Point eye{aircraft.x, aircraft.y + 1.15 * chaseDistance(viewSizeHint), aircraft.z};

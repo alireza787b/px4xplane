@@ -223,6 +223,8 @@ struct CameraDataRefs {
 	XPLMDataRef localX = nullptr;
 	XPLMDataRef localY = nullptr;
 	XPLMDataRef localZ = nullptr;
+	XPLMDataRef localVx = nullptr;
+	XPLMDataRef localVz = nullptr;
 	XPLMDataRef heading = nullptr;
 	XPLMDataRef pitch = nullptr;
 	XPLMDataRef roll = nullptr;
@@ -270,6 +272,7 @@ static bool g_cameraDragging = false;
 static int g_cameraMouseX = 0;
 static int g_cameraMouseY = 0;
 static float g_lastCameraTime = 0.0f;
+static CameraPresets::RearChaseTrack g_rearChaseTrack;
 static bool g_enteringCameraVR = false;
 
 const CameraPresetCommand* cameraPresetForIndex(int index) {
@@ -309,6 +312,8 @@ void initializeCameraDataRefs() {
 	g_cameraRefs.localX = XPLMFindDataRef("sim/flightmodel/position/local_x");
 	g_cameraRefs.localY = XPLMFindDataRef("sim/flightmodel/position/local_y");
 	g_cameraRefs.localZ = XPLMFindDataRef("sim/flightmodel/position/local_z");
+	g_cameraRefs.localVx = XPLMFindDataRef("sim/flightmodel/position/local_vx");
+	g_cameraRefs.localVz = XPLMFindDataRef("sim/flightmodel/position/local_vz");
 	g_cameraRefs.heading = XPLMFindDataRef("sim/flightmodel/position/psi");
 	g_cameraRefs.pitch = XPLMFindDataRef("sim/flightmodel/position/theta");
 	g_cameraRefs.roll = XPLMFindDataRef("sim/flightmodel/position/phi");
@@ -344,6 +349,7 @@ void resetCameraState() {
 	g_manualCamera.reset();
 	g_lastCameraPose.reset();
 	g_cameraDragging = false;
+	g_rearChaseTrack.reset();
 	g_lastCameraTime = XPLMGetElapsedTime();
 	for (auto& input : g_cameraInputs) {
 		input.state.clearMotion();
@@ -554,7 +560,7 @@ bool captureOperatorCamera() {
 }
 
 std::optional<CameraPresets::View> builtInCameraView(CameraPreset preset,
-	const CameraPresets::Point& aircraft, float heading) {
+	const CameraPresets::Point& aircraft, float heading, float seconds) {
 	switch (preset) {
 	case CameraPreset::Operator: {
 		if (!g_operatorCameraPoint) {
@@ -568,8 +574,12 @@ std::optional<CameraPresets::View> builtInCameraView(CameraPreset preset,
 		}
 		return CameraPresets::lookAt(eye, aircraft, heading);
 	}
-	case CameraPreset::RearChase:
-		return CameraPresets::rearChase(aircraft, heading, cameraViewSizeHint());
+	case CameraPreset::RearChase: {
+		const double east = g_cameraRefs.localVx ? XPLMGetDataf(g_cameraRefs.localVx) : 0.0;
+		const double south = g_cameraRefs.localVz ? XPLMGetDataf(g_cameraRefs.localVz) : 0.0;
+		const float track = g_rearChaseTrack.update(heading, east, south, seconds);
+		return CameraPresets::rearChase(aircraft, track, cameraViewSizeHint());
+	}
 	case CameraPreset::TopChase:
 		return CameraPresets::topChase(aircraft, cameraViewSizeHint());
 	}
@@ -599,7 +609,8 @@ int customCameraCallback(XPLMCameraPosition_t* outCameraPosition, int inIsLosing
 	}
 
 	const float now = XPLMGetElapsedTime();
-	applyCameraInputs(std::clamp(now - g_lastCameraTime, 0.0f, 0.05f));
+	const float elapsed = now - g_lastCameraTime;
+	applyCameraInputs(std::clamp(elapsed, 0.0f, 0.05f));
 	g_lastCameraTime = now;
 	if (const auto manual = manualCameraPose()) {
 		return renderCameraPose(*outCameraPosition, *manual);
@@ -613,7 +624,7 @@ int customCameraCallback(XPLMCameraPosition_t* outCameraPosition, int inIsLosing
 	}
 
 	if (const auto* preset = cameraPresetForIndex(g_activeCameraIndex)) {
-		const auto view = builtInCameraView(preset->preset, aircraft, psi);
+		const auto view = builtInCameraView(preset->preset, aircraft, psi, elapsed);
 		if (!view) {
 			resetCameraState();
 			return 0;

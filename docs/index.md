@@ -15,8 +15,8 @@ official PX4 by default; `--experimental` opts into pending airframe changes. Se
 
 ## Flight-Test Cards
 
-These checks use the project's maintained airframe settings via
-`px4xplane --maintained`. They do not imply those defaults are already upstream.
+The cards specify the launcher mode for each check. They do not imply the
+project's defaults are already upstream.
 
 - [Alia 250](ALIA_XPLANE12_TEST.md)
 - [Ehang 184](EHANG184_XPLANE12_TEST.md)

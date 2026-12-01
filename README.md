@@ -14,7 +14,7 @@ writable X-Plane datarefs and returns simulated IMU, GPS, barometer,
 magnetometer, airspeed, and ground-truth data.
 
 The stable package is `v4.2.1` with Windows, Linux, and macOS builds.
-[v4.3.0-rc.4](https://github.com/alireza787b/px4xplane/releases/tag/v4.3.0-rc.4)
+[v4.3.0-rc.5](https://github.com/alireza787b/px4xplane/releases/tag/v4.3.0-rc.5)
 is for testing the camera and airframe updates.
 The five airframe mappings are Cessna 172, TB2, Ehang 184, Alia 250 and QuadTailsitter.
 

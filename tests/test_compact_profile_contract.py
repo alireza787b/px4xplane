@@ -49,6 +49,14 @@ class CompactProfileContract(unittest.TestCase):
         self.assertEqual(p['FD_TILT_ERROR_T'],1)
         self.assertNotIn('FD_FAIL_R',p)
 
+    def test_candidate_takeoff_and_high_descent_leave_touchdown_unchanged(self):
+        p=self.defaults()
+        for key,value in {'MIS_TAKEOFF_ALT':50,'MPC_THR_HOVER':.32,'MPC_TKO_SPEED':2,
+                          'MPC_TKO_RAMP_T':1.6,'MPC_Z_V_AUTO_DN':3,'MPC_Z_VEL_MAX_DN':3,
+                          'MPC_LAND_ALT1':8,'MPC_LAND_ALT2':3,'MPC_LAND_SPEED':.9,
+                          'MPC_LAND_CRWL':.36}.items():
+            self.assertEqual(p[key],value,key)
+
     def test_bridge_mapping_unchanged_and_private_asset_not_packaged(self):
         ini=configparser.ConfigParser(interpolation=None)
         ini.read_string('[global]\n'+(ROOT/'config/config.ini').read_text())

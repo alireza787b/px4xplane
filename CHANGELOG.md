@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0-rc.5] - 2026-12-01
+
+### Fixed
+
+- Smooth Chase Behind using horizontal ground track instead of aircraft yaw.
+
+### Changed
+
+- Sync the experimental QuadTailsitter reference with the 50 m takeoff
+  default and candidate takeoff and high-descent settings.
+
 ## [4.3.0-rc.4] - 2026-12-01
 
 ### Fixed
