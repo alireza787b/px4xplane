@@ -329,6 +329,18 @@
       "reload_policy": "reconnect_before_flight",
       "description": "Optional comma-separated PX4 actuator channel list for actuator smoothing. Omit to smooth all channels when smoothing is enabled; set only surface channels to avoid delaying wheel steering, throttle, or flaps."
     },
+    "operatorViewOnLoad": {
+      "type": "bool",
+      "default": false,
+      "reload_policy": "live_reload",
+      "description": "Select the fixed Operator View once the loaded aircraft settles on the ground, before SITL connects. Desktop only."
+    },
+    "operatorViewOnConnect": {
+      "type": "bool",
+      "default": false,
+      "reload_policy": "reconnect_before_flight",
+      "description": "Request the fixed Operator View once when SITL connects. The desktop preset needs a stationary ground position and does not take control in VR."
+    },
     "cameraViews": {
       "type": "camera_views",
       "default": "",

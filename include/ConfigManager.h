@@ -101,6 +101,9 @@ public:
     static const int MAX_CAMERA_VIEWS = 8; // Maximum configurable camera presets
     static void configureMotorBrakes(const CSimpleIniA& ini);
     static void configureCameraViews(const CSimpleIniA& ini);
+    static bool operatorViewOnLoad;
+    static bool operatorViewOnConnect;
+    static bool canUseAutomaticOperatorView();
     static std::vector<std::string> getAirframeLists();
     static std::string getActiveAirframeName();
     static std::string getAirframeDisplayName(const std::string& airframeName);

@@ -246,6 +246,10 @@ static int g_activeCameraIndex = -1;
 static CameraDataRefs g_cameraRefs;
 static XPLMCommandRef g_externalViewCommand = nullptr;
 static std::optional<WorldCameraPoint> g_operatorCameraPoint;
+static bool g_operatorStartupApplied = false;
+static float g_operatorViewLoadTime = -1.0f;
+static float g_nextOperatorViewAttempt = 0.0f;
+static float g_previousCameraFlightTime = 0.0f;
 
 using CameraViewControls::Motion;
 using CameraViewControls::Pose;
@@ -715,6 +719,65 @@ void activateCustomCamera(int cameraIndex) {
 	showCameraMouseWindow();
 	ConnectionManager::setLastMessage(label + " camera active");
 	debugLog((std::string("Activated camera view: ") + label).c_str());
+}
+
+bool applyAutomaticOperatorView() {
+	if (g_operatorStartupApplied || cameraVRActive() || !ConfigManager::canUseAutomaticOperatorView()) {
+		return false;
+	}
+	const auto* activePreset = cameraPresetForIndex(g_activeCameraIndex);
+	if (activePreset && activePreset->preset == CameraPreset::Operator) {
+		g_operatorStartupApplied = true;
+		return true;
+	}
+	if (!captureOperatorCamera()) {
+		return false;
+	}
+	for (int index = 0; index < CAMERA_PRESET_COUNT; ++index) {
+		if (cameraPresets[index].preset == CameraPreset::Operator) {
+			activateCustomCamera(MAX_CAMERA_COMMANDS + index);
+			g_operatorStartupApplied = g_activeCameraIndex == MAX_CAMERA_COMMANDS + index;
+			return g_operatorStartupApplied;
+		}
+	}
+	return false;
+}
+
+void resetOperatorStartupView() {
+	g_operatorStartupApplied = false;
+	g_operatorViewLoadTime = -1.0f;
+	g_operatorCameraPoint.reset();
+}
+
+void updateOperatorStartupView() {
+	if (!ConfigManager::operatorViewOnLoad) {
+		return;
+	}
+	static const auto flightTime = XPLMFindDataRef("sim/time/total_flight_time_sec");
+	static const auto paused = XPLMFindDataRef("sim/time/paused");
+	if (!flightTime || !paused) {
+		return;
+	}
+	const float current = XPLMGetDataf(flightTime);
+	if (current + 0.25f < g_previousCameraFlightTime) {
+		resetOperatorStartupView();
+	}
+	g_previousCameraFlightTime = current;
+	if (g_operatorStartupApplied || XPLMGetDatai(paused)) {
+		return;
+	}
+	// Let the aircraft settle in simulation time so long scenery loads do not use up the window.
+	if (g_operatorViewLoadTime < 0.0f) {
+		g_operatorViewLoadTime = current;
+		g_nextOperatorViewAttempt = current + 0.75f;
+	}
+	if (current < g_nextOperatorViewAttempt || current - g_operatorViewLoadTime > 15.0f) {
+		return;
+	}
+	g_nextOperatorViewAttempt = current + 0.25f;
+	if (applyAutomaticOperatorView()) {
+		debugLog("Automatic Operator View applied after flight load");
+	}
 }
 
 void releaseCustomCamera() {
@@ -1883,6 +1946,7 @@ void logBridgeDiagnostics(float currentSimTime, float callbackDt, int counter) {
 }
 
 float MyFlightLoopCallback(float inElapsedSinceLastCall, float inElapsedTimeSinceLastFlightLoop, int inCounter, void* inRefcon) {
+	updateOperatorStartupView();
 	if (!g_operatorCameraPoint) {
 		captureOperatorCamera();
 	}
@@ -1950,6 +2014,10 @@ float MyFlightLoopCallback(float inElapsedSinceLastCall, float inElapsedTimeSinc
 		// If still waiting, return and try next frame
 		if (!ConnectionManager::isConnected()) {
 			return -1.0f;
+		}
+
+		if (ConfigManager::operatorViewOnConnect && applyAutomaticOperatorView()) {
+			debugLog("Automatic Operator View applied on SITL connection");
 		}
 
 		// Connection succeeded - reset wait timer and update HUD
@@ -2161,6 +2229,7 @@ PLUGIN_API void XPluginStop(void) {
 
 PLUGIN_API int XPluginEnable(void) {
 	g_enteringCameraVR = false;
+	resetOperatorStartupView();
 	XPLMDebugString("px4xplane: Plugin enabled\n");
 	return 1;
 }
@@ -2191,6 +2260,6 @@ PLUGIN_API void XPluginReceiveMessage(XPLMPluginID inFromWho, int inMessage, voi
 		inMessage == XPLM_MSG_PLANE_UNLOADED) && inParam == nullptr;
 	if (userPlaneChanged || inMessage == XPLM_MSG_AIRPORT_LOADED) {
 		releaseCustomCamera();
-		g_operatorCameraPoint.reset();
+		resetOperatorStartupView();
 	}
 }

@@ -8,7 +8,7 @@
  * @author Alireza Ghaderi
  * @copyright Copyright (c) 2025 Alireza Ghaderi. All rights reserved.
  * @license MIT License
- * @version 4.3.0
+ * @version 4.4.0
  * @url https://github.com/alireza787b/px4xplane
  */
 
@@ -22,16 +22,16 @@ namespace PX4XPlaneVersion {
     // =================================================================
 
     /** Plugin version string - displayed in UI and About dialog */
-    constexpr const char* VERSION = "4.3.0";
+    constexpr const char* VERSION = "4.4.0";
 
     /** Version phase description */
-    constexpr const char* PHASE = "Release candidate";
+    constexpr const char* PHASE = "Stable";
 
     /** Copyright year - update annually */
     constexpr const char* YEAR = "2026";
 
     /** Plugin build number - increment for each build */
-    constexpr const char* BUILD = "023";
+    constexpr const char* BUILD = "024";
 
     // =================================================================
     // AUTHOR AND PROJECT INFORMATION  
