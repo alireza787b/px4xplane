@@ -108,6 +108,8 @@ float ConfigManager::barometer_filter_alpha = 0.90f;
 std::map<int, ActuatorConfig> ConfigManager::actuatorConfigs;
 ConfigValidationSummary ConfigManager::validationSummary;
 std::vector<CameraViewConfig> ConfigManager::cameraViews;
+bool ConfigManager::operatorViewOnLoad = false;
+bool ConfigManager::operatorViewOnConnect = false;
 
 /**
  * @brief Static member to track motor equipped with prop brakes.
@@ -194,6 +196,8 @@ float ConfigManager::gps_vertical_accuracy_m = 1.0f;
 void ConfigManager::loadConfiguration() {
     actuatorConfigs.clear();
     cameraViews.clear();
+    operatorViewOnLoad = false;
+    operatorViewOnConnect = false;
     aircraft_match_tokens.clear();
     hil_sensor_flow_control = "actuator_feedback";
 
@@ -763,6 +767,14 @@ void ConfigManager::parseConfig(CSimpleIniA& ini) {
     XPLMDebugString(("px4xplane: Finished parsing configuration for: " + selectedConfig + "\n").c_str());
 }
 
+bool ConfigManager::canUseAutomaticOperatorView() {
+    if (hasValidationErrors()) {
+        return false;
+    }
+    std::string loadedAircraft;
+    return aircraft_match_tokens.empty() || aircraftMatchesLoadedModel(aircraft_match_tokens, loadedAircraft);
+}
+
 void ConfigManager::configureCameraViews(const CSimpleIniA& ini) {
     cameraViews.clear();
 
@@ -770,6 +782,8 @@ void ConfigManager::configureCameraViews(const CSimpleIniA& ini) {
         return;
     }
 
+    operatorViewOnLoad = ini.GetBoolValue(configName.c_str(), "operatorViewOnLoad", false);
+    operatorViewOnConnect = ini.GetBoolValue(configName.c_str(), "operatorViewOnConnect", false);
     std::string raw = ini.GetValue(configName.c_str(), "cameraViews", "");
     trimWhitespace(raw);
     if (raw.empty()) {

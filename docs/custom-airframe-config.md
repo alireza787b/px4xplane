@@ -162,6 +162,15 @@ In **Operator View**, FPV and other configured views, the first manual
 adjustment starts a free view at the current camera location. Select the
 preset again to resume tracking.
 
+Set `operatorViewOnLoad = true` in the active airframe section to select
+Operator View when the aircraft settles on the ground after loading. It can
+apply before SITL starts. Set `operatorViewOnConnect = true` to make a second
+attempt at connection if the automatic view has not been applied for the
+flight. Both settings default to `false`. A manual view change takes priority
+after automatic activation. Desktop Operator View needs a stationary ground
+position. For a profile shared between aircraft, use `aircraftMatch` to limit
+automatic activation to the intended model.
+
 Use **Release px4xplane Camera** or switch to a native X-Plane view to exit.
 Loading another aircraft or starting at another airport resets the operator position.
 In VR, X-Plane manages the view and headset tracking. The plugin releases its
