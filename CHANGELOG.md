@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-02
+
+### Added
+
+- Add optional per-airframe Operator View after the aircraft settles on the
+  runway. It can activate before PX4 SITL connects.
+- Allow an additional activation attempt on SITL connection. Both automatic
+  camera settings default to off, and pilots can change views after activation.
+- Expose the new settings in the config editor and document their use.
+
 ## [4.3.0] - 2026-12-01
 
 ### Added
