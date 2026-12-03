@@ -8,7 +8,7 @@
 #==============================================================================
 
 cmake_minimum_required(VERSION 3.15)
-project(px4xplane VERSION 4.4.0 LANGUAGES CXX)
+project(px4xplane VERSION 4.5.0 LANGUAGES CXX)
 set(PX4XPLANE_DISPLAY_VERSION "${PROJECT_VERSION}")
 
 # C++ Standard

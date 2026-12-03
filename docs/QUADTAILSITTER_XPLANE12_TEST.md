@@ -32,12 +32,13 @@ Ordinary launches preserve saved tuning. See the
 
 The canonical reference is
 [`5021_xplane_qtailsitter`](../config/px4_params/5021_xplane_qtailsitter).
-It contains **209 defaults**: the frozen 211-value profile with the four
-obsolete `FD_FAIL_R`, `FD_FAIL_P`, `FD_FAIL_R_TTRI` and `FD_FAIL_P_TTRI`
-assignments replaced by `FD_TILT_ERROR=85` and `FD_TILT_ERROR_T=1`.
+It contains **210 defaults**: the previous 209-value profile with an explicit
+near-ground crawl threshold. Tilt-error detection uses `FD_TILT_ERROR=85`
+and `FD_TILT_ERROR_T=1`.
 The experimental profile includes the revised takeoff and high-descent settings
-and a fixed-wing roll candidate. The near-ground landing settings and 10 m
-quad-chute floor are unchanged.
+and a fixed-wing roll candidate. The Dec 3 review keeps the operator-tested
+final descent and back-transition settings, adds a buffered slowdown band
+and restores the normal multicopter arrival tolerance. The 10 m quad-chute floor remains in the profile.
 
 Selected cross-checks, not a replacement for the complete profile:
 
@@ -61,10 +62,44 @@ Selected cross-checks, not a replacement for the complete profile:
 | FW_AIRSPD_TRIM | 26 |
 | FW_AIRSPD_MAX | 34 |
 | VT_ARSP_TRANS | 25 |
-| VT_B_TRANS_DUR | 15 |
+| VT_B_TRANS_DUR | 5 |
+| VT_B_DEC_MSS | 10 |
+| MPC_LAND_ALT1 | 20 |
+| MPC_LAND_ALT2 | 8 |
+| MPC_LAND_ALT3 | 1 |
+| MPC_LAND_CRWL | 0.36 |
+| MPC_LAND_SPEED | 0.7 |
+| MPC_LAND_RADIUS | -1 |
+| MIS_YAW_TMT | 10 |
+| NAV_ACC_RAD | 10 |
 | VT_FW_MIN_ALT | 10 |
 | FD_TILT_ERROR | 85 |
 | FD_TILT_ERROR_T | 1 |
+
+The Dec 3 profile incorporates the operator-tested X-Plane SITL export and
+the subsequently reviewed landing approach corrections.
+`MPC_LAND_ALT1` must exceed `MPC_LAND_ALT2`. `MPC_LAND_RADIUS=-1` is an
+unlimited pilot-nudging radius in the experimental PX4 revision. It does not
+limit horizontal arrival speed. `VT_B_DEC_MSS=10` is the metadata maximum
+and changes the planned back-transition distance. For a tailsitter,
+`VT_B_TRANS_DUR` also affects the commanded pitch rate during back-transition.
+The profile keeps the operator-tested transition and final descent values.
+The reviewed candidate uses a buffered 20 m / 8 m landing band so
+3 m/s remains available above 20 m, blending to 0.7 m/s by 8 m. The 12 m
+slowdown band provides room for braking and tracking error. The revised
+thresholds need the next SITL flight check. With valid range data, crawl speed
+is selected only below `MPC_LAND_ALT3=1`. The export's value of 8 would select
+crawl throughout the final 8 m. `ALT1` also extends the existing 2 m/s initial
+takeoff-speed region to 20 m. Height uses valid range data when available,
+otherwise the home-relative or local-origin estimate.
+`NAV_ACC_RAD=10` restores PX4's normal arrival tolerance for
+the multicopter leg before descent. The previous 120 m value allowed descent
+to start far from the landing point. This correction needs the next SITL
+flight check. The back-transition trigger uses `v_ground² / (2 * VT_B_DEC_MSS)`
+in this PX4 revision, independently of the ordinary waypoint radius.
+At 26 m/s, changing the estimate from 1 to 10 reduces that distance from
+338 m to about 34 m. This is a planned distance that needs checking against observed stopping performance.
+[PX4 back-transition guide](https://docs.px4.io/main/en/config_vtol/vtol_back_transition_tuning)
 
 Keep the complete rotor geometry, effectiveness, MC/FW gains and transition
 settings together. The four motor channels address engine indices 0-3.
