@@ -64,8 +64,8 @@ Selected cross-checks, not a replacement for the complete profile:
 | VT_ARSP_TRANS | 25 |
 | VT_B_TRANS_DUR | 5 |
 | VT_B_DEC_MSS | 10 |
-| MPC_LAND_ALT1 | 25 |
-| MPC_LAND_ALT2 | 15 |
+| MPC_LAND_ALT1 | 10 |
+| MPC_LAND_ALT2 | 5 |
 | MPC_LAND_SPEED | 0.7 |
 | MPC_LAND_RADIUS | -1 |
 | MIS_YAW_TMT | 10 |
@@ -80,8 +80,11 @@ unlimited pilot-nudging radius in the experimental PX4 revision. It does not
 limit horizontal arrival speed. `VT_B_DEC_MSS=10` is the metadata maximum
 and changes the planned back-transition distance. For a tailsitter,
 `VT_B_TRANS_DUR` also affects the commanded pitch rate during back-transition.
-The seven exported changes record the operator-tested simulation profile.
-The additional `NAV_ACC_RAD=10` restores PX4's normal arrival tolerance for
+The profile keeps the operator-tested transition and final descent values.
+The reviewed candidate uses PX4's normal 10 m / 5 m landing thresholds so
+3 m/s remains available above 10 m, blending to 0.7 m/s at 5 m. The revised
+thresholds need the next SITL flight check.
+`NAV_ACC_RAD=10` restores PX4's normal arrival tolerance for
 the multicopter leg before descent. The previous 120 m value allowed descent
 to start far from the landing point. This correction needs the next SITL
 flight check. The back-transition trigger uses `v_ground² / (2 * VT_B_DEC_MSS)`

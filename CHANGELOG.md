@@ -14,8 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Sync the QuadTailsitter reference with the operator-tested experimental PX4
-  landing and back-transition defaults. Landing slows from 25 m and reaches
-  0.7 m/s below 15 m. Back-transition uses a 5 s duration and a 10 m/s²
+  landing and back-transition defaults. Landing keeps the existing high-altitude
+  descent rate, slows below 10 m and reaches 0.7 m/s below 5 m. Back-transition uses a 5 s duration and a 10 m/s²
   deceleration estimate.
 - Include the matching unlimited landing-nudging radius and 10 s mission
   heading timeout from the same export. Restore the standard 10 m arrival
