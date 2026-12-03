@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0.7 m/s below 15 m. Back-transition uses a 5 s duration and a 10 m/s²
   deceleration estimate.
 - Include the matching unlimited landing-nudging radius and 10 s mission
-  heading timeout from the same export. Document their scope in the test card.
+  heading timeout from the same export. Restore the standard 10 m arrival
+  radius before multicopter landing descent and document its test status.
 
 ## [4.4.0] - 2026-12-02
 

@@ -55,7 +55,7 @@ class CompactProfileContract(unittest.TestCase):
         for key,value in {'MIS_TAKEOFF_ALT':50,'MPC_THR_HOVER':.32,'MPC_TKO_SPEED':2,
                           'MPC_TKO_RAMP_T':1.6,'MPC_Z_V_AUTO_DN':3,'MPC_Z_VEL_MAX_DN':3,
                           'MPC_LAND_ALT1':25,'MPC_LAND_ALT2':15,'MPC_LAND_SPEED':.7,
-                          'MPC_LAND_RADIUS':-1,'MIS_YAW_TMT':10,
+                          'MPC_LAND_RADIUS':-1,'MIS_YAW_TMT':10,'NAV_ACC_RAD':10,
                           'MPC_LAND_CRWL':.36}.items():
             self.assertEqual(p[key],value,key)
 

@@ -69,6 +69,7 @@ Selected cross-checks, not a replacement for the complete profile:
 | MPC_LAND_SPEED | 0.7 |
 | MPC_LAND_RADIUS | -1 |
 | MIS_YAW_TMT | 10 |
+| NAV_ACC_RAD | 10 |
 | VT_FW_MIN_ALT | 10 |
 | FD_TILT_ERROR | 85 |
 | FD_TILT_ERROR_T | 1 |
@@ -79,7 +80,15 @@ unlimited pilot-nudging radius in the experimental PX4 revision. It does not
 limit horizontal arrival speed. `VT_B_DEC_MSS=10` is the metadata maximum
 and changes the planned back-transition distance. For a tailsitter,
 `VT_B_TRANS_DUR` also affects the commanded pitch rate during back-transition.
-These settings record the tested simulation profile.
+The seven exported changes record the operator-tested simulation profile.
+The additional `NAV_ACC_RAD=10` restores PX4's normal arrival tolerance for
+the multicopter leg before descent. The previous 120 m value allowed descent
+to start far from the landing point. This correction needs the next SITL
+flight check. The back-transition trigger uses `v_ground² / (2 * VT_B_DEC_MSS)`
+in this PX4 revision, independently of the ordinary waypoint radius.
+At 26 m/s, changing the estimate from 1 to 10 reduces that distance from
+338 m to about 34 m. This is a planned distance that needs checking against observed stopping performance.
+[PX4 back-transition guide](https://docs.px4.io/main/en/config_vtol/vtol_back_transition_tuning)
 
 Keep the complete rotor geometry, effectiveness, MC/FW gains and transition
 settings together. The four motor channels address engine indices 0-3.
