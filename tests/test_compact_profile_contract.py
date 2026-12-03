@@ -39,7 +39,8 @@ class CompactProfileContract(unittest.TestCase):
                               ('MPC_Z_V_AUTO_UP','MPC_Z_VEL_MAX_UP'),
                               ('MPC_Z_V_AUTO_DN','MPC_Z_VEL_MAX_DN')]:
             self.assertLessEqual(p[request],p[bound])
-        self.assertEqual(p['VT_B_TRANS_DUR'],15)
+        self.assertEqual(p['VT_B_TRANS_DUR'],5)
+        self.assertEqual(p['VT_B_DEC_MSS'],10)
         self.assertEqual(p['VT_FW_MIN_ALT'],10)
         self.assertEqual(p['VT_QC_T_ALT_LOSS'],35)
         self.assertEqual(p['FW_R_TC'],1.0)
@@ -49,11 +50,12 @@ class CompactProfileContract(unittest.TestCase):
         self.assertEqual(p['FD_TILT_ERROR_T'],1)
         self.assertNotIn('FD_FAIL_R',p)
 
-    def test_candidate_takeoff_and_high_descent_leave_touchdown_unchanged(self):
+    def test_operator_tested_landing_profile(self):
         p=self.defaults()
         for key,value in {'MIS_TAKEOFF_ALT':50,'MPC_THR_HOVER':.32,'MPC_TKO_SPEED':2,
                           'MPC_TKO_RAMP_T':1.6,'MPC_Z_V_AUTO_DN':3,'MPC_Z_VEL_MAX_DN':3,
-                          'MPC_LAND_ALT1':8,'MPC_LAND_ALT2':3,'MPC_LAND_SPEED':.9,
+                          'MPC_LAND_ALT1':25,'MPC_LAND_ALT2':15,'MPC_LAND_SPEED':.7,
+                          'MPC_LAND_RADIUS':-1,'MIS_YAW_TMT':10,
                           'MPC_LAND_CRWL':.36}.items():
             self.assertEqual(p[key],value,key)
 

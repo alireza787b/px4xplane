@@ -36,8 +36,9 @@ It contains **209 defaults**: the frozen 211-value profile with the four
 obsolete `FD_FAIL_R`, `FD_FAIL_P`, `FD_FAIL_R_TTRI` and `FD_FAIL_P_TTRI`
 assignments replaced by `FD_TILT_ERROR=85` and `FD_TILT_ERROR_T=1`.
 The experimental profile includes the revised takeoff and high-descent settings
-and a fixed-wing roll candidate. The near-ground landing settings and 10 m
-quad-chute floor are unchanged.
+and a fixed-wing roll candidate. The Dec 3 operator-tested export lowers landing speed and starts slowing
+at higher altitudes. It also updates the back-transition duration and
+estimated deceleration. The 10 m quad-chute floor remains in the profile.
 
 Selected cross-checks, not a replacement for the complete profile:
 
@@ -61,10 +62,24 @@ Selected cross-checks, not a replacement for the complete profile:
 | FW_AIRSPD_TRIM | 26 |
 | FW_AIRSPD_MAX | 34 |
 | VT_ARSP_TRANS | 25 |
-| VT_B_TRANS_DUR | 15 |
+| VT_B_TRANS_DUR | 5 |
+| VT_B_DEC_MSS | 10 |
+| MPC_LAND_ALT1 | 25 |
+| MPC_LAND_ALT2 | 15 |
+| MPC_LAND_SPEED | 0.7 |
+| MPC_LAND_RADIUS | -1 |
+| MIS_YAW_TMT | 10 |
 | VT_FW_MIN_ALT | 10 |
 | FD_TILT_ERROR | 85 |
 | FD_TILT_ERROR_T | 1 |
+
+The Dec 3 values come from the operator's confirmed X-Plane SITL export.
+`MPC_LAND_ALT1` must exceed `MPC_LAND_ALT2`. `MPC_LAND_RADIUS=-1` is an
+unlimited pilot-nudging radius in the experimental PX4 revision. It does not
+limit horizontal arrival speed. `VT_B_DEC_MSS=10` is the metadata maximum
+and changes the planned back-transition distance. For a tailsitter,
+`VT_B_TRANS_DUR` also affects the commanded pitch rate during back-transition.
+These settings record the tested simulation profile.
 
 Keep the complete rotor geometry, effectiveness, MC/FW gains and transition
 settings together. The four motor channels address engine indices 0-3.
