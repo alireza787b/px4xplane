@@ -1650,7 +1650,8 @@ bool handleSensorFlowFaultIfNeeded()
 	return true;
 }
 
-constexpr uint64_t SENSOR_FLOW_PUMP_BUDGET_USEC = 2000;
+constexpr uint64_t SENSOR_FLOW_PUMP_BUDGET_USEC =
+    HILSensorFlowController::FRAME_PUMP_BUDGET_USEC;
 constexpr uint32_t SENSOR_FLOW_POLL_SLICE_USEC = 500;
 
 void observeSensorFlow(uint32_t waitUsec = 0)
@@ -1685,6 +1686,19 @@ bool handleSensorResamplerFaultIfNeeded()
 		: "PX4 sensor timestamp fault. Reconnect SITL.";
 
 	XPLMDebugString(logMessage);
+	const auto diagnostics = gHILSensorResampler.getDiagnostics();
+	const auto flow = gHILSensorFlowController.getDiagnostics();
+	char details[320];
+	snprintf(details, sizeof(details),
+		"px4xplane: Sensor fault details: frames=%llu generated=%llu consumed=%llu pending=%zu max_pending=%zu actuator_acks=%llu feedback_established=%d pump_budget_us=%llu\n",
+		static_cast<unsigned long long>(diagnostics.frames_captured),
+		static_cast<unsigned long long>(diagnostics.samples_generated),
+		static_cast<unsigned long long>(diagnostics.samples_consumed),
+		diagnostics.pending_samples, diagnostics.max_pending_samples,
+		static_cast<unsigned long long>(flow.actuator_acks),
+		flow.feedback_established ? 1 : 0,
+		static_cast<unsigned long long>(SENSOR_FLOW_PUMP_BUDGET_USEC));
+	XPLMDebugString(details);
 	ConnectionManager::disconnect();
 	ConnectionManager::setLastMessage(userMessage);
 	return true;

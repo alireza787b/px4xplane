@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Allow bounded sensor substeps to drain across slower PX4 round trips on WSL
+  at low rendering frame rates. Keep the 64-sample queue limit, 15 ms sample
+  spacing and one-response-per-sensor flow control. Include queue counters in
+  sensor-fault logs even when verbose diagnostics are off.
+
 ## [4.5.0] - 2026-12-03
 
 ### Changed

@@ -6,6 +6,9 @@
 class HILSensorFlowController {
 public:
     static constexpr uint64_t LOCKSTEP_ACTUATOR_FLAG = 1ULL;
+    // Long rendering frames need several sequential PX4 responses over WSL.
+    // Bound the whole pump rather than assuming they fit in a 2 ms window.
+    static constexpr uint64_t FRAME_PUMP_BUDGET_USEC = 10000;
 
     enum class Mode {
         UnsafeAsync,

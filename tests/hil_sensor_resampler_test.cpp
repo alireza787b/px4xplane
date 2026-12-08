@@ -24,6 +24,56 @@ HILSensorSample sample(float value)
     return result;
 }
 
+// Model a 20 FPS host with a 1.5 ms PX4 round trip. A 50 ms frame
+// generates four safety substeps, each requiring its own real response.
+HILSensorResampler::Diagnostics runDelayedFeedback(uint64_t pumpBudgetUsec,
+                                                  uint64_t responseDelayUsec)
+{
+    HILSensorResampler queue;
+    HILSensorFlowController flow;
+    uint64_t generation = 1;
+    uint64_t token = 1;
+    uint64_t sensorTimestamp = 1000000;
+    uint64_t ackAt = 0;
+    assert(queue.appendFrame(sensorTimestamp, sample(0.0f)));
+    queue.popFront();
+    flow.markSensorQueued(0, sensorTimestamp, token++, 1000000);
+    flow.observeTransmission(true, 1000000);
+    flow.observeActuator(generation, sensorTimestamp,
+                         HILSensorFlowController::LOCKSTEP_ACTUATOR_FLAG);
+
+    for (int frame = 1; frame <= 200; ++frame) {
+        uint64_t now = 1000000 + frame * 50000ULL;
+        const uint64_t end = now + pumpBudgetUsec;
+        if (ackAt && ackAt <= now) {
+            flow.observeActuator(++generation, sensorTimestamp,
+                                 HILSensorFlowController::LOCKSTEP_ACTUATOR_FLAG);
+            ackAt = 0;
+        }
+        if (!queue.appendFrame(1000000 + frame * 50000ULL, sample(0.0f))) {
+            return queue.getDiagnostics();
+        }
+        while (queue.hasPending()) {
+            if (!flow.canSendSensor(now)) {
+                if (!ackAt || ackAt > end) { break; }
+                now = ackAt;
+                flow.observeActuator(++generation, sensorTimestamp,
+                                     HILSensorFlowController::LOCKSTEP_ACTUATOR_FLAG);
+                ackAt = 0;
+                continue;
+            }
+            sensorTimestamp = queue.front().timestamp_usec;
+            flow.markSensorQueued(generation, sensorTimestamp, token++, now);
+            flow.observeTransmission(true, now);
+            queue.popFront();
+            ackAt = now + responseDelayUsec;
+        }
+        assert(flow.getFault() == HILSensorFlowController::Fault::None);
+        assert(flow.getDiagnostics().max_outstanding_sensors == 1);
+    }
+    return queue.getDiagnostics();
+}
+
 } // namespace
 
 int main()
@@ -147,6 +197,21 @@ int main()
     assert(feedbackDiagnostics.max_outstanding_sensors == 1);
     assert(feedbackDiagnostics.response_timeouts == 0);
     assert(feedbackDiagnostics.protocol_faults == 0);
+
+    // The old fixed 2 ms budget starves the pipeline at laptop frame rates.
+    assert(runDelayedFeedback(2000, 1500).fault ==
+           HILSensorResampler::Fault::BacklogOverflow);
+    const auto delayed = runDelayedFeedback(
+        HILSensorFlowController::FRAME_PUMP_BUDGET_USEC, 1500);
+    assert(delayed.fault == HILSensorResampler::Fault::None);
+    assert(delayed.max_pending_samples == 4);
+    assert(delayed.pending_samples == 0);
+    assert(delayed.max_generated_interval_usec <= 15000);
+    // An actually overloaded peer still faults; no time is dropped and the
+    // queue/one-outstanding-sensor limits have not been relaxed.
+    assert(runDelayedFeedback(
+        HILSensorFlowController::FRAME_PUMP_BUDGET_USEC, 20000).fault ==
+        HILSensorResampler::Fault::BacklogOverflow);
 
     return 0;
 }
