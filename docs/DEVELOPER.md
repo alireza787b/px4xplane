@@ -1,6 +1,6 @@
 # Developer Guide
 
-Current stable package: `v4.5.0`. Source changes belong under `Unreleased`
+Current stable package: `v4.5.1`. Source changes belong under `Unreleased`
 until a separately approved version and release are prepared.
 
 Normal setup uses native official PX4 as described in the

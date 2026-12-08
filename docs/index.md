@@ -8,7 +8,7 @@
 - [Config Editor](config-editor.html)
 - [Config Schema](developer/config-schema.md)
 
-The stable package is `v4.5.0`. Normal setup uses native official
+The stable package is `v4.5.1`. Normal setup uses native official
 PX4 targets as described in the README. The optional beta launcher also uses
 official PX4 by default; `--experimental` opts into pending airframe changes. See
 [source modes](guided-launcher.md#source-modes) before comparing results.
@@ -83,6 +83,11 @@ for the optional, explicitly enabled MAVLink Router path.
   backed-up reset.
 - Actuator-feedback or sensor-queue fault: confirm the selected PX4 source,
   restore packaged `actuator_feedback`, reduce X-Plane load and reconnect.
+  Older builds used a 2 ms per-frame response budget that could overflow the
+  sensor backlog around 20–30 FPS on WSL. The bounded pump now allows up to
+  10 ms for sequential replies without dropping sensor time or enlarging the
+  queue. Persistent overload still disconnects; retain the fault counters from
+  `Log.txt` when reporting it.
 - Mapping problem: use `Plugins > PX4 X-Plane > Advanced > Validate Config`
   or `python3 tools/validate_config.py config/config.ini` from a source checkout.
 - Build problem: see [Build Guide troubleshooting](BUILD.md#troubleshooting).
