@@ -8,7 +8,7 @@
 - [Config Editor](config-editor.html)
 - [Config Schema](developer/config-schema.md)
 
-The stable package is `v4.5.0`. Normal setup uses native official
+The stable package is `v4.5.1`. Normal setup uses native official
 PX4 targets as described in the README. The optional beta launcher also uses
 official PX4 by default; `--experimental` opts into pending airframe changes. See
 [source modes](guided-launcher.md#source-modes) before comparing results.

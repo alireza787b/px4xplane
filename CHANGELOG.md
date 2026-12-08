@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.5.1] - 2026-12-08
+
 ### Fixed
 
 - Allow bounded sensor substeps to drain across slower PX4 round trips on WSL
