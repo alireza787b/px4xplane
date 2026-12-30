@@ -504,6 +504,8 @@ binary.write_text('#!/bin/sh\\nprintf "OFFLINE PX4 CONSOLE STUB\\\\n"\\n')
 binary.chmod(0o755)
 '''
             for name,text in [('make',make),('pgrep','#!/bin/sh\nexit 1\n'),
+                              # Keep the loopback fixture independent of the test host's WSL gateway.
+                              ('wslinfo','#!/bin/sh\necho mirrored\n'),
                               ('cmake','#!/bin/sh\nexit 0\n'), ('ninja','#!/bin/sh\nexit 0\n'),
                               ('gcc','#!/bin/sh\nexit 0\n'), ('g++','#!/bin/sh\nexit 0\n'),
                               ('python3', '#!/bin/sh\nif [ "$1" = - ]; then exit 0; fi\nexec /usr/bin/python3 "$@"\n'),
