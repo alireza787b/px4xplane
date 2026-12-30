@@ -1312,9 +1312,11 @@ build_sitl() {
         warning "Build process isolation requires setsid (Ubuntu/Debian util-linux). No build started."
         return 1
     fi
+    # Open synchronously so tail cannot race the child's redirection on a first build.
+    : > "$BUILD_LOG" || { warning "Cannot write build log: $BUILD_LOG"; return 1; }
     # Use one owned process group in every output mode, including redirected logs.
     TERM=dumb NO_COLOR=1 CLICOLOR=0 CLICOLOR_FORCE=0 FORCE_COLOR=0 \
-        setsid make -j2 px4_sitl_default > "$BUILD_LOG" 2>&1 &
+        setsid make -j2 px4_sitl_default >> "$BUILD_LOG" 2>&1 &
     BUILD_PID=$!
     local started_at=$SECONDS
     if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] && [ "${VERBOSE:-false}" = false ]; then

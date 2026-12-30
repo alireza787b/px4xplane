@@ -127,6 +127,14 @@ sys.exit(int(os.environ.get('BUILD_RESULT', '0')))
         self.assertIn('FULL_BUILD_DETAIL', result.stdout)
         self.assertNotIn('\r', result.stdout)
 
+    def test_invalid_build_log_fails_before_following_output(self):
+        (self.root / 'state/px4xplane/build/latest.log').mkdir(parents=True)
+        result = subprocess.run(['/bin/bash', '-c', self.script], env=self.env,
+                                capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('Cannot write build log:', result.stdout)
+        self.assertNotIn('tail:', result.stderr)
+
     def test_failed_build_shows_error_tail_and_returns_failure(self):
         code, output = self.run_terminal(BUILD_RESULT='17')
         self.assertEqual(code, 1, output)

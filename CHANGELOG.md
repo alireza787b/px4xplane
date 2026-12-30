@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Create the SITL build log before streaming it. On a busy WSL host, the
+  launcher could report a failed first build when the log reader started
+  before the file existed.
+
 ## [4.5.1] - 2026-12-08
 
 ### Fixed
