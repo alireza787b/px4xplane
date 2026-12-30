@@ -18,7 +18,7 @@ spec=importlib.util.spec_from_file_location('guided_sitl',ROOT/'setup/launch_sit
 runner=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 RCS='#!/bin/sh\n# stock parameters/controllers\nset PARAM_FILE fs/parameters.bson\nset PARAM_BACKUP_FILE fs/parameters_backup.bson\nparam import\n. px4-rc.mavlink\n'
-MAVLINK=runner.GCS_START+'# stock offboard links\n'
+MAVLINK=runner.GCS_START+runner.OFFBOARD_START+'# stock offboard links\n'
 
 
 def write_startup(px4):
@@ -82,6 +82,33 @@ class GuidedStartupTests(unittest.TestCase):
         self.assertEqual(startup,RCS.replace('. px4-rc.mavlink\n','. ../mavlink.sh\n'))
         self.assertIn('-t 172.23.128.2 -o 14550',mavlink)
         self.assertTrue(mavlink.endswith('# stock offboard links\n'))
+
+    def test_local_router_omits_only_direct_offboard_link(self):
+        with mock.patch.dict(os.environ, {'PX4_NET_INTERFACE': 'eth0'}):
+            code, out, calls = self.invoke('--qgc-host', '127.0.0.1', '--local-router')
+        self.assertEqual(code, 0, out)
+        self.assertIn('Local router target: UDP 127.0.0.1:14550', out)
+        self.assertNotIn('PX4_NET_INTERFACE', calls.call_args_list[-1].kwargs['env'])
+        runtime = (self.target/'mavlink.sh').read_text()
+        expected = runner.prepare_startup(RCS, MAVLINK, '127.0.0.1')[1]
+        self.assertIn(runner.OFFBOARD_START, expected)
+        self.assertEqual(runtime, expected.replace(runner.OFFBOARD_START, ''))
+        self.assertTrue(json.loads((self.target/'last-launch.json').read_text())['local_router'])
+        self.assertEqual((self.source/'init.d-posix/px4-rc.mavlink').read_text(), MAVLINK)
+        code, out, _ = self.invoke()
+        self.assertEqual(code, 0, out)
+        self.assertIn(runner.OFFBOARD_START, (self.target/'mavlink.sh').read_text())
+
+    def test_local_router_rejects_remote_destination_and_ambiguous_offboard_layout(self):
+        code, out, calls = self.invoke('--local-router')
+        self.assertEqual(code, 1, out)
+        self.assertIn('loopback', out)
+        calls.assert_not_called()
+        for changed in (runner.GCS_START, MAVLINK+runner.OFFBOARD_START,
+                        MAVLINK.replace(runner.OFFBOARD_START, '# '+runner.OFFBOARD_START)):
+            with self.assertRaisesRegex(ValueError, 'startup layout changed'):
+                runner.prepare_startup(RCS, changed, '127.0.0.1', local_router=True)
+        self.assertFalse(self.state.exists())
 
     def test_changed_startup_layout_fails_before_creating_state(self):
         (self.px4/'ROMFS/px4fmu_common/init.d-posix/px4-rc.mavlink').write_text('new unsupported layout')
@@ -464,7 +491,7 @@ class GuidedStartupTests(unittest.TestCase):
 @unittest.skipUnless(sys.platform.startswith('linux'), 'Ubuntu/WSL shell launcher integration')
 class GuidedShellWorkflow(unittest.TestCase):
     def workflow(self, target=None, reverse=False, remember=False, bootstrap=False, worktree=False,
-                 sync=False, sync_fail=False, build_fail=False):
+                 sync=False, sync_fail=False, build_fail=False, local_router=False):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp).resolve()
             home=base/'home'
@@ -519,7 +546,10 @@ binary.chmod(0o755)
                 '--px4-path', str(px4), '--no-sync']
             if target:
                 flags += ['--airframe', target]
-            if remember:
+            if local_router:
+                flags += ['--local-router']
+                (home/'.px4sitl_config').write_text('QGC_HOST=192.168.1.42\n')
+            elif remember:
                 flags += ['--qgc-host', '192.168.1.42']
             if sync:
                 remote = base/'remote.git'
@@ -587,7 +617,11 @@ exec /usr/bin/git "$@"
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             self.assertIn('OFFLINE PX4 CONSOLE STUB',result.stdout)
             expected_qgc = '192.168.1.42' if remember else '127.0.0.1'
-            self.assertIn(f'QGC target: UDP {expected_qgc}:14550',result.stdout)
+            if local_router:
+                self.assertIn('Local router target: UDP 127.0.0.1:14550', result.stdout)
+                self.assertIn('QGC_HOST=192.168.1.42', (home/'.px4sitl_config').read_text())
+            else:
+                self.assertIn(f'QGC target: UDP {expected_qgc}:14550',result.stdout)
             self.assertNotIn('UNEXPECTED_NETWORK',result.stderr)
             self.assertNotIn('Setup Complete!',result.stdout)
             self.assertIn('PX4-XPlane launcher ', result.stdout)
@@ -621,6 +655,9 @@ exec /usr/bin/git "$@"
             for reverse in (False, True):
                 with self.subTest(target=target, reverse=reverse):
                     self.workflow(target=target, reverse=reverse)
+
+    def test_local_router_overrides_saved_qgc_for_one_run(self):
+        self.workflow(target='xplane_alia250', remember=True, local_router=True)
 
     def test_remembered_checkout_qgc_and_branch_bootstrap_url(self):
         self.workflow(target='xplane_tb2', remember=True)

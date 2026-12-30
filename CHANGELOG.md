@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The guided SITL launcher accepts `--local-router` to feed an existing local
+  MAVLink router without duplicating its MAVSDK stream on UDP `14540`.
+
 ### Fixed
 
 - Create the SITL build log before streaming it. On a busy WSL host, the

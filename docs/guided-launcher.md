@@ -201,5 +201,39 @@ alone does not establish telemetry reception.
 for remote QGC, not localhost. No router installer runs as part of setup.
 Truth capture is optional diagnostic recording, not a launch prerequisite.
 
+### Share telemetry with a local router
+
+For a simulator-only integration such as PixEagle, use one router in the
+same Ubuntu environment as PX4. Start that router first, with one input
+on UDP `127.0.0.1:14550`. Configure separate outputs for MAVSDK on UDP
+`14540`, MAVLink2REST on UDP `14569` and the QGC endpoint. Keep each
+output distinct from the input. If QGC shares the router's network
+namespace, disable its automatic UDP connection and choose a different
+receive port such as `14551` for both QGC and its router output.
+
+In the **Ubuntu or WSL terminal**, run the following command using a
+launcher that lists `--local-router` in `px4xplane --help`.
+
+```bash
+px4xplane --maintained --airframe xplane_alia250 --local-router
+```
+
+Look for `Local router target: UDP 127.0.0.1:14550`. The X-Plane
+connection still uses the detected simulator host on TCP `4560`.
+The runtime copy of PX4's startup script sends GCS traffic to the router
+and omits the direct offboard stream to UDP `14540` so MAVSDK receives
+a single feed. The launcher drops the inherited `PX4_NET_INTERFACE`
+broadcast setting for this run. It preserves the saved QGC destination,
+PX4 checkout, tuning and other stock MAVLink links. Check the vehicle ID,
+heartbeat and fresh telemetry in each client before using the simulation.
+
+This option does not install or start a router, configure a firewall or
+verify isolation of inbound links. Use a simulation-only network and
+disconnect physical vehicle links. Do not combine it with `--qgc-host`
+or `--with-mavlink-router`. If the launcher reports an unfamiliar MAVLink
+startup layout, check the selected PX4 revision before continuing. To
+return to direct QGC, shut down SITL, stop the router and launch again
+without `--local-router`.
+
 See [Troubleshooting](index.md#troubleshooting) for connection, checkout and
 saved-parameter issues.

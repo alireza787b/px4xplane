@@ -100,11 +100,12 @@ COMMAND_NAME="px4xplane"
 PLATFORM_CHOICES=("xplane_ehang184" "xplane_alia250" "xplane_cessna172" "xplane_tb2" "xplane_qtailsitter")
 PLATFORM_LABELS=("Ehang 184" "Alia 250" "Cessna 172" "TB2" "QuadTailsitter")
 LAUNCHER_BASE_URL="${PX4XPLANE_LAUNCHER_BASE_URL:-}"
-LAUNCHER_VERSION="2026-12-01.2"
+LAUNCHER_VERSION="2026-12-30.1"
 LAUNCHER_API_VERSION=3
 
 # === MAVLink Router Configuration ===
 USE_MAVLINK_ROUTER=false
+LOCAL_ROUTER=false
 QGC_HOST=""
 RESET_PARAMS_MODE=false
 KEEP_PARAMS_MODE=false
@@ -188,6 +189,9 @@ Options:
                   parameter store. Does not delete another checkout's parameters.
   --keep-params   Keep saved tuning without the interactive keep/reset question.
   --qgc-host IP   QGC IPv4 address (default: the selected X-Plane host).
+  --local-router  Send GCS to an existing router on 127.0.0.1:14550 for this
+                  run. The router must feed QGC and MAVSDK; PX4 skips its direct
+                  offboard feed to UDP 14540. No router is started or installed.
   --with-mavlink-router
                   Use an already installed mavlink-routerd for a remote GCS.
                   Optional; direct QGC UDP is the default. No router installer runs.
@@ -312,6 +316,10 @@ while [[ $# -gt 0 ]]; do
             fi
             QGC_HOST="$2"
             shift 2
+            ;;
+        --local-router)
+            LOCAL_ROUTER=true
+            shift
             ;;
         --with-mavlink-router)
             USE_MAVLINK_ROUTER=true
@@ -439,6 +447,10 @@ if [ "$LAUNCH_MODE" = validation ]; then
         exit 1
     fi
     APPLY_TECS_ALT_FRAME_GUARD=true
+fi
+if [ "$LOCAL_ROUTER" = true ] && { [ "$USE_MAVLINK_ROUTER" = true ] || [ -n "$QGC_HOST" ]; }; then
+    echo "Error: --local-router cannot be combined with --qgc-host or --with-mavlink-router." >&2
+    exit 1
 fi
 if [ "$RESET_PARAMS_MODE" = true ] && [ "$KEEP_PARAMS_MODE" = true ]; then
     echo "Error: choose --reset-params or --keep-params, not both." >&2
@@ -1547,6 +1559,8 @@ if [ -z "$QGC_HOST" ] && [ "$RESET_CONFIG_MODE" = false ]; then
     QGC_HOST="$(last_config_value QGC_HOST)"
 fi
 SAVED_QGC_HOST="$QGC_HOST"
+# The local router is a session override. Retain the normal direct QGC preference.
+if [ "$LOCAL_ROUTER" = true ]; then QGC_HOST=127.0.0.1; fi
 QGC_HOST="${QGC_HOST:-$PX4_SIM_HOSTNAME}"
 QGC_HOST="$(normalize_ip_input "$QGC_HOST")"
 if ! is_valid_ipv4 "$QGC_HOST"; then
@@ -1564,7 +1578,11 @@ export PX4_SIM_HOSTNAME="$PX4_SIM_HOSTNAME"
 success "IP address configured: $PX4_SIM_HOSTNAME"
 QGC_STARTUP_HOST="$QGC_HOST"
 info "X-Plane TCP endpoint: $PX4_SIM_HOSTNAME:4560"
-info "QGC UDP destination: $QGC_HOST:14550 (reception not yet verified)"
+if [ "$LOCAL_ROUTER" = true ]; then
+    info "Local router UDP destination: $QGC_HOST:14550 (reception not yet verified)"
+else
+    info "QGC UDP destination: $QGC_HOST:14550 (reception not yet verified)"
+fi
 
 # === MAVLink Router Setup ===
 if [ "$USE_MAVLINK_ROUTER" = true ]; then
@@ -1633,6 +1651,7 @@ if [ -n "$PLATFORM" ]; then
         build_with_recovery || exit 1
         RUNNER_ARGS=(--checkout "$CLONE_PATH" --target "$PLATFORM" --host "$PX4_SIM_HOSTNAME"
             --qgc-host "$QGC_STARTUP_HOST" --source-label "$REPO_URL@$BRANCH_NAME:$APPLY_TECS_ALT_FRAME_GUARD")
+        [ "$LOCAL_ROUTER" = false ] || RUNNER_ARGS+=(--local-router)
         [ "$RESET_PARAMS_MODE" = false ] || RUNNER_ARGS+=(--reset-params)
         [ "$KEEP_PARAMS_MODE" = false ] || RUNNER_ARGS+=(--keep-params)
         python3 "$RUNNER_PATH" "${RUNNER_ARGS[@]}"
