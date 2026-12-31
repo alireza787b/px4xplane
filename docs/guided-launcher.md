@@ -203,7 +203,10 @@ Truth capture is optional diagnostic recording, not a launch prerequisite.
 
 ### Share telemetry with a local router
 
-For a simulator-only integration such as PixEagle, use one router in the
+**Using PixEagle?** Follow the [parked ALIA guide](https://github.com/alireza787b/PixEagle/blob/main/docs/WINDOWS_SITL_XPLANE.md)
+for its read-only QGroundControl connection on TCP `15760`. Leave automatic UDP connections and MAVSDK off in that lab.
+
+For a custom simulator integration, use one router in the
 same Ubuntu environment as PX4. Start that router first, with one input
 on UDP `127.0.0.1:14550`. Configure separate outputs for MAVSDK on UDP
 `14540`, MAVLink2REST on UDP `14569` and the QGC endpoint. Keep each

@@ -1,5 +1,41 @@
 # Alia250 X-Plane 12 Test Card
 
+For the camera alone, stop after [Forward camera](#forward-camera).
+For the PixEagle lab, use its [video and telemetry guide](https://github.com/alireza787b/PixEagle/blob/main/docs/WINDOWS_SITL_XPLANE.md).
+The [setup below](#setup) is for a separate PX4 test.
+
+## Forward camera
+
+1. Load a parked ALIA 250. Open **Plugins → PX4 X-Plane → Airframes** and select **Alia 250**. Look for the star.
+2. Choose **Plugins → PX4 X-Plane → Camera Views → ALIA FPV**.
+3. Check that you see the view ahead. Select **ALIA FPV** again after moving the camera or reloading the aircraft.
+
+![Airframes menu with Alia 250 selected](assets/alia-airframe.png)
+
+![Camera Views menu with the fourth preset marked](assets/alia-camera.png)
+
+<details>
+<summary>Missing ALIA FPV?</summary>
+
+Close X-Plane. Back up `Resources/plugins/px4xplane/64/config.ini`.
+Open that file in a text editor. Under `[Alia250]`, find `cameraViews`.
+If ALIA FPV is absent, paste the following at the **end of the same line**, including the semicolon.
+
+```ini
+; ALIA FPV|5.0|0.0|0.7|0.0|0.0|0.0|0.90|body
+```
+
+Save the file and reopen X-Plane. Repeat the steps above.
+
+</details>
+
+<details>
+<summary>Camera geometry</summary>
+
+The fourth preset rotates with the aircraft and uses the Forward preset's 5 m offset, 0.7 m rise and 0.90 zoom. The parked Windows view was clear. Lens calibration and in-flight behavior remain unverified.
+
+</details>
+
 ## Setup
 
 Use the matching lift-plus-cruise model: four hover motors, one pusher,
@@ -18,35 +54,12 @@ ailerons, elevator and rudder. The handling reference used a loaded mass of
 3. Select **Connect to SITL** when PX4 is waiting. Confirm QGC receives
    telemetry, the estimator is ready, and `SYS_AUTOSTART=5020`.
 
-![Airframes menu with Alia 250 selected](assets/alia-airframe.png)
-
 <details>
 <summary>Check the PX4 console while parked</summary>
 
 ![Example PX4 console with ALIA 5020, disarmed state and valid position](assets/alia-console.png)
 
 </details>
-
-## Forward camera
-
-Select **Plugins → PX4 X-Plane → Camera Views → ALIA FPV**.
-The fourth preset uses Forward's 5 m forward offset, 0.7 m rise and
-0.90 zoom. The camera rotates with the aircraft. Select it again after
-changing the view or reloading the aircraft.
-
-![Camera Views menu with the fourth preset marked](assets/alia-camera.png)
-
-If you kept a previous config, close X-Plane and back it up. Append the
-following once to the end of the existing `[Alia250]` **cameraViews** line.
-
-```ini
-; ALIA FPV|5.0|0.0|0.7|0.0|0.0|0.0|0.90|body
-```
-
-In the parked Windows test, preset four showed a clear forward view.
-Lens calibration and in-flight behavior remain unverified. For passive
-PixEagle telemetry use the [local router option](guided-launcher.md#share-telemetry-with-a-local-router)
-instead of sending directly to QGC.
 
 ## Saved parameters
 
