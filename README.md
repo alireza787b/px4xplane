@@ -73,7 +73,7 @@ project video archive and playlist; future videos will be added there.
 | Cessna 172 | `xplane_cessna172` | 5001 |
 | TB2 | `xplane_tb2` | 5002 |
 | Ehang 184 | `xplane_ehang184` | 5010 |
-| Alia 250 | `xplane_alia250` | 5020 |
+| [Alia 250 and FPV camera](docs/ALIA_XPLANE12_TEST.md) | `xplane_alia250` | 5020 |
 | QuadTailsitter | `xplane_qtailsitter` | 5021 |
 
 QuadTailsitter uses one canonical profile for its matching 2 kg, 0.6 m-span,

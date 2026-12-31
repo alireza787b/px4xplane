@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Alia 250 has a fourth, body-mounted **ALIA FPV** camera. The first three
+  shortcuts keep their existing views. The [test card](docs/ALIA_XPLANE12_TEST.md)
+  shows the menu and the parked simulator checks.
 - The guided SITL launcher accepts `--local-router` to feed an existing local
   MAVLink router without duplicating its MAVSDK stream on UDP `14540`.
 
