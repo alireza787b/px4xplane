@@ -16,6 +16,8 @@ API_VERSION = 3
 AIRFRAMES = {'xplane_cessna172': 5001, 'xplane_tb2': 5002,
              'xplane_ehang184': 5010, 'xplane_alia250': 5020, 'xplane_qtailsitter': 5021}
 GCS_START = 'mavlink start -x -u $udp_gcs_port_local -r 4000000 -f $mavlink_network_interface_arg\n'
+OFFBOARD_START = ('mavlink start -x -u $udp_offboard_port_local -r 4000000 -f -m onboard '
+                  '-o $udp_offboard_port_remote $mavlink_network_interface_arg\n')
 
 
 def ipv4(value):
@@ -27,11 +29,19 @@ def ipv4(value):
     return str(address)
 
 
-def prepare_startup(stock, mavlink, qgc):
+def prepare_startup(stock, mavlink, qgc, local_router=False):
     anchor = '. px4-rc.mavlink\n'
     if stock.count(anchor) != 1 or mavlink.count(GCS_START) != 1:
         raise ValueError('PX4 startup layout changed; update the launcher before running this source')
-    # Only the GCS endpoint changes. Parameters, controllers and other links use stock startup.
+    if local_router:
+        if ipv4(qgc) != '127.0.0.1':
+            raise ValueError('--local-router requires the loopback GCS destination')
+        # The local router owns the feed to MAVSDK. Keep payload, gimbal and GCS links.
+        links = mavlink.splitlines(keepends=True)
+        if links.count(GCS_START) != 1 or links.count(OFFBOARD_START) != 1:
+            raise ValueError('PX4 MAVLink startup layout changed; cannot isolate the local router feed')
+        links.remove(OFFBOARD_START)
+        mavlink = ''.join(links)
     return (stock.replace(anchor, '. ../mavlink.sh\n', 1),
             mavlink.replace(GCS_START, GCS_START.rstrip('\n') + f' -t {ipv4(qgc)} -o 14550\n', 1))
 
@@ -211,7 +221,7 @@ def run(args):
     source = px4 / 'ROMFS/px4fmu_common/init.d-posix'
     stock = (source / 'rcS').read_text()
     stores = parameter_storage(stock)
-    startup, mavlink = prepare_startup(stock, (source / 'px4-rc.mavlink').read_text(), qgc)
+    startup, mavlink = prepare_startup(stock, (source / 'px4-rc.mavlink').read_text(), qgc, args.local_router)
     fingerprint, defaults_fingerprint, defaults = validate_startup(px4, build, args.target)
     binary = build / 'bin/px4'
     if not binary.is_file():
@@ -242,16 +252,24 @@ def run(args):
                     'airframe_sha256': fingerprint, 'xplane_host': host, 'qgc_host': qgc,
                     'defaults_files_sha256': defaults, 'defaults_sha256': defaults_fingerprint,
                     'loaded_defaults_sha256': loaded_defaults,
-                    'binary_sha256': binary_fingerprint, 'binary_path': str(binary)}
+                    'binary_sha256': binary_fingerprint, 'binary_path': str(binary),
+                    'local_router': args.local_router}
         record.write_text(json.dumps(metadata, indent=2) + '\n')
         print(f'Actual PX4 source: {revision}\nRequested source: {args.source_label}\n'
               f'PX4 binary: {binary}\nBinary SHA256: {binary_fingerprint}\n'
               f'Airframe: {args.target} (ID {AIRFRAMES[args.target]})\n'
-              f'Runtime: {root}\nX-Plane: TCP {host}:4560\nQGC target: UDP {qgc}:14550')
+              f'Runtime: {root}\nX-Plane: TCP {host}:4560')
+        if args.local_router:
+            print('Local router target: UDP 127.0.0.1:14550. Direct offboard stream to UDP 14540 omitted.')
+        else:
+            print(f'QGC target: UDP {qgc}:14550')
         print('QGC reception is NOT verified. Check the vehicle/heartbeat in QGC.\n'
               'In X-Plane select the matching airframe and Connect to SITL.\n'
               'At first build timeout, click Connect to SITL again. Use shutdown to exit PX4.', flush=True)
         env = launch_environment(host, args.target)
+        if args.local_router:
+            # The stock script enables broadcast when a network interface is supplied.
+            env.pop('PX4_NET_INTERFACE', None)
         # Preserve the interactive PX4 console and unmodified official parameter startup.
         return subprocess.run([str(binary), '-w', str(root), '-s', '../startup.sh',
                                str(build / 'etc')], cwd=root, env=env).returncode
@@ -264,6 +282,8 @@ def main(argv=None):
     parser.add_argument('--target', choices=AIRFRAMES)
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--qgc-host', default='127.0.0.1')
+    parser.add_argument('--local-router', action='store_true',
+                        help='Send GCS to a local router on UDP 14550 and omit the direct offboard feed')
     parser.add_argument('--source-label', default='official')
     parameters = parser.add_mutually_exclusive_group()
     parameters.add_argument('--reset-params', action='store_true')

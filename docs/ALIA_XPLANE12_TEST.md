@@ -1,13 +1,50 @@
 # Alia250 X-Plane 12 Test Card
 
+For the camera alone, stop after [Forward camera](#forward-camera).
+For the PixEagle lab, use its [video and telemetry guide](https://github.com/alireza787b/PixEagle/blob/main/docs/WINDOWS_SITL_XPLANE.md).
+The [setup below](#setup) is for a separate PX4 test.
+
+## Forward camera
+
+1. Load a parked ALIA 250. Open **Plugins → PX4 X-Plane → Airframes** and select **Alia 250**. Look for the star.
+2. Choose **Plugins → PX4 X-Plane → Camera Views → ALIA FPV**.
+3. Check that you see the view ahead. Select **ALIA FPV** again after moving the camera or reloading the aircraft.
+
+![Airframes menu with Alia 250 selected](assets/alia-airframe.png)
+
+![Camera Views menu with the fourth preset marked](assets/alia-camera.png)
+
+<details>
+<summary>Missing ALIA FPV?</summary>
+
+Close X-Plane. Back up `Resources/plugins/px4xplane/64/config.ini`.
+Open that file in a text editor. Under `[Alia250]`, find `cameraViews`.
+If ALIA FPV is absent, paste the following at the **end of the same line**, including the semicolon.
+
+```ini
+; ALIA FPV|5.0|0.0|0.7|0.0|0.0|0.0|0.90|body
+```
+
+Save the file and reopen X-Plane. Repeat the steps above.
+
+</details>
+
+<details>
+<summary>Camera geometry</summary>
+
+The fourth preset rotates with the aircraft and uses the Forward preset's 5 m offset, 0.7 m rise and 0.90 zoom. The parked Windows view was clear. Lens calibration and in-flight behavior remain unverified.
+
+</details>
+
 ## Setup
 
 Use the matching lift-plus-cruise model: four hover motors, one pusher,
 ailerons, elevator and rudder. The handling reference used a loaded mass of
 2857.22 kg. PX4 `WEIGHT_BASE` and `WEIGHT_GROSS` do not set X-Plane loading.
 
-1. Load the model in X-Plane 12 and select **Alia250** in the plugin.
-   The configuration section and saved `config_name` are `Alia250`.
+1. Load the parked model in X-Plane 12. Under **Plugins → PX4 X-Plane →
+   Airframes**, select **Alia 250**. A star marks the active mapping.
+   The config section and saved `config_name` use `Alia250`.
 2. Start the beta/developer launcher:
 
    ```bash
@@ -16,6 +53,15 @@ ailerons, elevator and rudder. The handling reference used a loaded mass of
 
 3. Select **Connect to SITL** when PX4 is waiting. Confirm QGC receives
    telemetry, the estimator is ready, and `SYS_AUTOSTART=5020`.
+
+<details>
+<summary>Check the PX4 console while parked</summary>
+
+![Example PX4 console with ALIA 5020, disarmed state and valid position](assets/alia-console.png)
+
+</details>
+
+## Saved parameters
 
 `--maintained` selects the `PX4-Autopilot-Me` fork, branch
 `px4xplane-airframes`. On first adoption of changed defaults, explicitly reload

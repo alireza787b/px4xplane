@@ -69,6 +69,13 @@ class SetupLauncherTest(unittest.TestCase):
                 self.assertEqual(result.returncode,0,result.stderr)
                 self.assertEqual(result.stdout.strip(),expected)
 
+    def test_local_router_conflicts_are_rejected_before_setup(self):
+        for other in (('--qgc-host', '192.168.1.42'), ('--with-mavlink-router',)):
+            for args in (('--local-router', *other), (*other, '--local-router')):
+                result = shell(SOURCE, args)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn('--local-router cannot be combined', result.stderr)
+
     def test_keep_params_is_explicit_and_conflicts_with_reset(self):
         result = shell(OPTIONS + '\nprintf "%s" "$KEEP_PARAMS_MODE"\n', ('--keep-params',))
         self.assertEqual(result.returncode, 0, result.stderr)

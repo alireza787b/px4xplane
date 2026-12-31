@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import configparser
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,14 @@ import validate_config
 
 
 class ValidateConfigTest(unittest.TestCase):
+    def test_alia_adds_body_view_without_reassigning_previous_camera_keys(self):
+        config = configparser.ConfigParser(interpolation=None)
+        config.read_string("[global]\n" + Path("config/config.ini").read_text())
+        views = [item.strip().split("|") for item in config["Alia250"]["cameraViews"].split(";")]
+        self.assertEqual([item[0] for item in views[:4]], ["Forward", "Down", "Chase", "ALIA FPV"])
+        self.assertEqual(views[3], ["ALIA FPV", *views[0][1:], "body"])
+        self.assertEqual(len(views[0]), 8)
+
     def test_project_config_is_valid(self):
         issues = validate_config.validate_config(Path("config/config.ini"))
         errors = [issue for issue in issues if issue.level == "error"]
